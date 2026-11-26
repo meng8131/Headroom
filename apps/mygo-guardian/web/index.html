@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Headroom</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    /* #03 Tropical Lime & Aqua — Clean Neutral Canvas + Vibrant Fitness-Ring Accents */
+    --bg-canvas: rgba(245, 246, 248, 0.88);
+    --glass-card: rgba(255, 255, 255, 0.94);
+    --glass-card-hover: #ffffff;
+    --glass-pill: rgba(255, 255, 255, 0.94);
+    --glass-border: rgba(255, 255, 255, 0.98);
+    --glass-Variables-outer: rgba(15, 23, 42, 0.07);
+    --glass-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 0.98);
+    --glass-pill-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04), inset 0 1px 0 0 rgba(255, 255, 255, 0.96);
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+    --track-bg: rgba(15, 23, 42, 0.06);
+    --divider: rgba(15, 23, 42, 0.06);
+
+    /* #03 Tropical Lime Accents */
+    --c-app: #10b981;       /* Tropical Emerald-Lime for Process Footprint */
+    --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
+    --c-pool: #06b6d4;      /* Lagoon Aqua for Reusable Pool & Lifetime Saved */
+    --c-wired: #f97316;     /* Sunny Orange for Wired & AI Spawned Workload */
+    --c-cache: #3b82f6;     /* Electric Blue for Cached Files */
+    --c-blue: #3b82f6;
+    --badge-green-bg: rgba(6, 182, 212, 0.13);
+    --badge-green-fg: #0891b2;
+    --badge-purple-bg: rgba(16, 185, 129, 0.13);
+    --badge-purple-fg: #059669;
+    --badge-amber-bg: rgba(249, 115, 22, 0.14);
+    --badge-amber-fg: #ea580c;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-canvas: rgba(18, 20, 26, 0.90);
+      --glass-card: rgba(28, 32, 40, 0.90);
+      --glass-card-hover: rgba(38, 43, 54, 0.96);
+      --glass-pill: rgba(28, 32, 40, 0.92);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-Variables-outer: rgba(255, 255, 255, 0.08);
+      --glass-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.42), inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+      --glass-pill-shadow: 0 3px 10px -2px rgba(0, 0, 0, 0.32), inset 0 1px 0 0 rgba(255, 255, 255, 0.10);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --track-bg: rgba(255, 255, 255, 0.08);
+      --divider: rgba(255, 255, 255, 0.07);
+
+      --c-app: #10b981;
+      --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
+      --c-pool: #22d3ee;
+      --c-wired: #fb923c;
+      --c-cache: #60a5fa;
+      --badge-green-bg: rgba(34, 211, 238, 0.16);
+      --badge-green-fg: #22d3ee;
+      --badge-purple-bg: rgba(16, 185, 129, 0.18);
+      --badge-purple-fg: #34d399;
+      --badge-amber-bg: rgba(251, 146, 60, 0.18);
+      --badge-amber-fg: #fb923c;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-canvas);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", sans-serif;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 12px 14px 10px;
+    gap: 10px;
+    position: relative;
+  }
+
+  /* Ambient OS 27 Liquid Glass Specular Orbs */
+  .ambient-orb-1 {
+    position: fixed;
+    top: -40px;
+    left: -30px;
+    width: 240px;
+    height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 94, 126, 0.18) 0%, rgba(255, 138, 76, 0.08) 45%, transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .ambient-orb-2 {
+    position: fixed;
+    top: 10px;
+    right: -30px;
+    width: 230px;
+    height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 196, 154, 0.16) 0%, rgba(56, 182, 255, 0.08) 45%, transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 1. Top Liquid Glass Capsule Bar */
+  .top-bar {
+    --app-region: drag;
+    -webkit-app-region: drag;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: var(--glass-pill);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid var(--glass-Variables-outer);
+    box-shadow: var(--glass-pill-shadow);
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .brand-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: var(--c-app-grad);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.30);
+  }
+
+  .brand-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .pill-green { background: var(--badge-green-bg); color: var(--badge-green-fg); }
+  .pill-purple { background: var(--badge-purple-bg); color: var(--badge-purple-fg); }
+  .pill-amber { background: var(--badge-amber-bg); color: var(--badge-amber-fg); }
+
+  .top-actions {
+    --app-region: no-drag;
+    -webkit-app-region: no-drag;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .scan-meta {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .glass-btn {
+    --app-region: no-drag;
+    -webkit-app-region: no-drag;
+    appearance: none;
+    border: 1px solid var(--glass-Variables-outer);
+    background: var(--glass-card);
+    color: var(--text-primary);
+    box-shadow: var(--glass-pill-shadow);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.14s;
+  }
+  .glass-btn:hover { background: var(--glass-card-hover); }
+  .glass-btn:active { transform: scale(0.95); }
+  .glass-btn:disabled { opacity: 0.5; cursor: default; }
+
+  /* 2. Dual Hero Cards (OpenActivity Standard) */
+  .hero-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1.38fr 1fr;
+    gap: 10px;
+  }
+
+  .glass-card {
+    background: var(--glass-card);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border-radius: 18px;
+    border: 1px solid var(--glass-Variables-outer);
+    box-shadow: var(--glass-shadow);
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .card-header-sub {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .big-metric-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .big-number {
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+  .big-unit {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-left: 3px;
+  }
+  .saved-number {
+    color: var(--badge-green-fg);
+  }
+
+  /* 4-Color Segmented Bar (OpenActivity Style) */
+  .seg-bar-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--track-bg);
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+  }
+  .seg-piece {
+    height: 100%;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .seg-piece:first-child { border-radius: 999px 0 0 999px; }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+  .legend-left {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legend-val {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trophy-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--divider);
+  }
+  .trophy-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+  .trophy-val {
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 3. Status / Actionable Banner */
+  .status-banner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--glass-card);
+    border: 1px solid var(--glass-Variables-outer);
+    box-shadow: var(--glass-pill-shadow);
+    gap: 8px;
+  }
+  .status-banner.has-findings {
+    border-color: rgba(245, 158, 11, 0.35);
+    background: var(--badge-amber-bg);
+  }
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .primary-action-btn {
+    appearance: none;
+    border: none;
+    background: var(--c-pool);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+  }
+
+  /* 4. Liquid Glass Segmented Tab Control */
+  .seg-tabs {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--track-bg);
+    gap: 4px;
+  }
+  .seg-tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 8px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .seg-tab.active {
+    background: var(--glass-card-hover);
+    color: var(--text-primary);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+
+  /* 5. Clean OpenActivity-style App List (No clunky gray boxes per row!) */
+  .list-card {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    min-height: 0;
+    background: var(--glass-card);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border-radius: 18px;
+    border: 1px solid var(--glass-Variables-outer);
+    box-shadow: var(--glass-shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 6px;
+  }
+  .scroll-area::-webkit-scrollbar { width: 5px; }
+  .scroll-area::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 99px;
+  }
+
+  .proc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: 11px;
+    transition: background 0.12s ease;
+  }
+  .proc-row:hover {
+    background: var(--track-bg);
+  }
+  .proc-row + .proc-row {
+    border-top: 1px solid var(--divider);
+  }
+
+  .app-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12));
+  }
+  .app-icon-fallback {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--badge-purple-bg);
+    color: var(--badge-purple-fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .proc-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .proc-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .proc-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .proc-mem {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .proc-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .proc-bar-track {
+    flex: 1;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--track-bg);
+    overflow: hidden;
+  }
+  .proc-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--c-app-grad);
+  }
+  .proc-meta {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* AI Sub-Navigation & Summary Matrix */
+  .ai-subnav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 5px 6px 3px;
+    border-bottom: 1px solid var(--divider);
+    background: rgba(255, 255, 255, 0.25);
+  }
+  @media (prefers-color-scheme: dark) {
+    .ai-subnav { background: rgba(0, 0, 0, 0.18); }
+  }
+  .ai-subbtn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 4px 4px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+  }
+  .ai-subbtn:hover {
+    background: var(--track-bg);
+  }
+  .ai-subbtn.active {
+    background: var(--c-app-grad);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.28);
+  }
+
+  .ai-summary-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 6px 4px;
+  }
+  .ai-sum-card {
+    border-radius: 13px;
+    border: 1px solid var(--glass-Variables-outer);
+    background: var(--track-bg);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .ai-sum-card:hover {
+    background: var(--glass-card-hover);
+    transform: translateY(-1px);
+  }
+  .ai-sum-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .ai-sum-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ai-sum-desc {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+  .ai-sum-right {
+    text-align: right;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .ai-sum-val {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .ai-sum-link {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--badge-purple-fg);
+  }
+  .host-actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .host-act-btn {
+    appearance: none;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    background: var(--badge-purple-bg);
+    color: var(--badge-purple-fg);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2.5px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .host-act-btn:hover {
+    background: var(--c-app-grad);
+    color: #fff;
+  }
+  .host-act-btn.warn {
+    border-color: rgba(245, 158, 11, 0.35);
+    background: var(--badge-amber-bg);
+    color: var(--badge-amber-fg);
+  }
+  .host-act-btn.warn:hover {
+    background: #f59e0b;
+    color: #fff;
+  }
+  .primary-action-btn:disabled,
+  .mini-kill-btn:disabled,
+  .host-act-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  .mini-kill-btn {
+    appearance: none;
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    background: rgba(239, 68, 68, 0.10);
+    color: #ef4444;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .mini-kill-btn:hover {
+    background: #ef4444;
+    color: #fff;
+  }
+  .mcp-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 3px;
+  }
+  .mcp-chip {
+    appearance: none;
+    border: 1px solid var(--glass-Variables-outer);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.1s;
+  }
+  .mcp-chip:active { transform: scale(0.95); }
+  .mcp-chip.on {
+    background: var(--badge-amber-bg);
+    color: var(--badge-amber-fg);
+  }
+  .mcp-chip.off {
+    background: var(--track-bg);
+    color: var(--text-muted);
+  }
+  .mcp-chip.remote {
+    background: var(--badge-green-bg);
+    color: var(--badge-green-fg);
+    cursor: default;
+  }
+  .dual-bar-track {
+    flex: 1;
+    height: 4.5px;
+    border-radius: 99px;
+    background: var(--track-bg);
+    overflow: hidden;
+    display: flex;
+  }
+
+  /* Footer */
+  .footer-bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. Floating Liquid Glass Top Capsule -->
+    <header class="top-bar">
+      <div class="brand-row">
+        <div class="brand-icon">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <rect x="3" y="3" width="10" height="10" rx="2"/>
+            <rect x="6" y="6" width="4" height="4" rx="0.8" fill="currentColor" stroke="none"/>
+            <path d="M6 1v2M10 1v2M6 13v2M10 13v2M1 6h2M1 10h2M13 6h2M13 10h2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="brand-title">Headroom</span>
+        <span class="pill-badge pill-green" id="headroom-pill">93% 充裕</span>
+      </div>
+      <div class="top-actions">
+        <span class="scan-meta" id="scan-meta">438ms · 877 进程</span>
+        <button class="glass-btn" id="refresh-btn" onclick="triggerRefresh()">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2v2.8h-2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="refresh-label">刷新</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. OpenActivity Dual Hero Cards -->
+    <section class="hero-grid">
+      <!-- Left: Real Footprint & 4-Segment Bar -->
+      <div class="glass-card">
+        <div class="card-header">
+          <span>进程真实占用</span>
+          <span class="card-header-sub" id="reported-sub">面板 58.5G / 128G</span>
+        </div>
+        <div class="big-metric-row">
+          <div>
+            <span class="big-number" id="fp-number">28.65</span>
+            <span class="big-unit">GB</span>
+          </div>
+          <span class="pill-badge pill-purple">Zero Swap</span>
+        </div>
+        <div class="seg-bar-track">
+          <div class="seg-piece" id="seg-app" style="width: 22.4%; background: var(--c-app);"></div>
+          <div class="seg-piece" id="seg-pool" style="width: 16.5%; background: var(--c-pool);"></div>
+          <div class="seg-piece" id="seg-wired" style="width: 6.8%; background: var(--c-wired);"></div>
+          <div class="seg-piece" id="seg-cache" style="width: 26.8%; background: var(--c-cache);"></div>
+        </div>
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="legend-left"><i class="dot" style="background: var(--c-app);"></i>进程实占</span>
+            <span class="legend-val" id="leg-app">28.6G</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-left"><i class="dot" style="background: var(--c-pool);"></i>热备复用</span>
+            <span class="legend-val" id="leg-pool">21.1G</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-left"><i class="dot" style="background: var(--c-wired);"></i>内核锁定</span>
+            <span class="legend-val" id="leg-wired">8.7G</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-left"><i class="dot" style="background: var(--c-cache);"></i>文件缓存</span>
+            <span class="legend-val" id="leg-cache">34.3G</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Lifetime Savings Ledger -->
+      <div class="glass-card">
+        <div class="card-header">
+          <span>累计夺回内存</span>
+          <span class="pill-badge pill-amber" id="sig-badge">Lv.1 · 10签名</span>
+        </div>
+        <div class="big-metric-row">
+          <div>
+            <span class="big-number saved-number" id="saved-number">6.44</span>
+            <span class="big-unit saved-number">GB</span>
+          </div>
+        </div>
+        <div class="trophy-stats">
+          <div class="trophy-row">
+            <span>歼灭冗余进程</span>
+            <span class="trophy-val" id="stat-procs">56 个</span>
+          </div>
+          <div class="trophy-row">
+            <span>解救冲突端口</span>
+            <span class="trophy-val" id="stat-ports">7 个</span>
+          </div>
+          <div class="trophy-row">
+            <span>fseventsd 守护</span>
+            <span class="trophy-val" style="color: var(--badge-green-fg);" id="stat-fs">19.6 MB</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Status / Findings Banner -->
+    <section class="status-banner" id="status-banner">
+      <div class="status-left" id="status-left">
+        <span class="dot" style="background: var(--c-pool);"></span>
+        <span id="status-text">全机 100% 洁净 · 未发现双端口服务、残留测试或膨胀 MCP</span>
+      </div>
+      <div id="status-right"></div>
+    </section>
+
+    <!-- 4. Segmented Tab Bar -->
+    <nav class="seg-tabs">
+      <button class="seg-tab active" id="tab-btn-0" onclick="switchTab(0)">Top 应用</button>
+      <button class="seg-tab" id="tab-btn-1" onclick="switchTab(1)">AI 专项</button>
+    </nav>
+
+    <!-- 5. Clean OpenActivity-style List Card -->
+    <main class="list-card">
+      <div class="ai-subnav" id="ai-subnav" style="display: none;">
+        <button class="ai-subbtn active" id="ai-sub-0" onclick="switchAICategory('summary')">📊 跨类汇总</button>
+        <button class="ai-subbtn" id="ai-sub-1" onclick="switchAICategory('hosts')">🤖 宿主 App</button>
+        <button class="ai-subbtn" id="ai-sub-2" onclick="switchAICategory('services')">⚡ 本地服务</button>
+        <button class="ai-subbtn" id="ai-sub-3" onclick="switchAICategory('mcp')">🔌 MCP 开关</button>
+      </div>
+      <div class="scroll-area" id="list-container"></div>
+    </main>
+
+    <!-- 6. Footer -->
+    <footer class="footer-bar">
+      <span>macOS MenuBar 守护中 · 左键状态栏收起 · 右键快捷菜单</span>
+      <button class="glass-btn" onclick="quitApp()">退出</button>
+    </footer>
+  </div>
+
+<script>
+  let currentTab = 0;
+  let currentAICategory = "summary"; // "summary" | "hosts" | "services" | "mcp"
+  let latestReport = null;
+  let feedbackToast = "";
+
+  function switchTab(idx) {
+    currentTab = idx;
+    document.getElementById("tab-btn-0").classList.toggle("active", idx === 0);
+    document.getElementById("tab-btn-1").classList.toggle("active", idx === 1);
+    document.getElementById("ai-subnav").style.display = idx === 1 ? "grid" : "none";
+    if (latestReport) renderList(latestReport);
+  }
+
+  function switchAICategory(cat) {
+    currentAICategory = cat;
+    const cats = ["summary", "hosts", "services", "mcp"];
+    cats.forEach((c, i) => {
+      const el = document.getElementById(`ai-sub-${i}`);
+      if (el) el.classList.toggle("active", c === cat);
+    });
+    if (latestReport) renderList(latestReport);
+  }
+
+  function renderReport(r) {
+    if (!r) return;
+    latestReport = r;
+    const sys = r.system_memory || {};
+    const life = r.lifetime_stats || {};
+    const totalRam = Math.max(1, sys.total_ram_gb || 128);
+    const fpGb = r.total_process_footprint_gb || 28.65;
+    const wiredCompGb = (sys.wired_gb || 7.8) + (sys.compressed_mb || 878) / 1024.0;
+    const poolGb = Math.max(0, (sys.reported_used_gb || 58.5) - fpGb - wiredCompGb);
+    const cacheGb = sys.cached_files_gb || 34.3;
+
+    document.getElementById("headroom-pill").textContent = `${sys.free_percentage || 93}% 充裕`;
+    document.getElementById("scan-meta").textContent = `${r.scan_duration_ms || 430}ms · ${r.libproc_sampled_count || 875} 进程`;
+    document.getElementById("reported-sub").textContent = `面板 ${(sys.reported_used_gb || 58.5).toFixed(1)}G / ${totalRam.toFixed(0)}G`;
+    document.getElementById("fp-number").textContent = fpGb.toFixed(2);
+
+    document.getElementById("seg-app").style.width = `${Math.min(100, (fpGb / totalRam) * 100).toFixed(1)}%`;
+    document.getElementById("seg-pool").style.width = `${Math.min(100, (poolGb / totalRam) * 100).toFixed(1)}%`;
+    document.getElementById("seg-wired").style.width = `${Math.min(100, (wiredCompGb / totalRam) * 100).toFixed(1)}%`;
+    document.getElementById("seg-cache").style.width = `${Math.min(100, (cacheGb / totalRam) * 100).toFixed(1)}%`;
+
+    document.getElementById("leg-app").textContent = `${fpGb.toFixed(1)}G`;
+    document.getElementById("leg-pool").textContent = `${poolGb.toFixed(1)}G`;
+    document.getElementById("leg-wired").textContent = `${wiredCompGb.toFixed(1)}G`;
+    document.getElementById("leg-cache").textContent = `${cacheGb.toFixed(1)}G`;
+
+    document.getElementById("sig-badge").textContent = `Lv.1 · ${life.signature_count || 10}签名`;
+    document.getElementById("saved-number").textContent = (life.lifetime_footprint_gb || 6.44).toFixed(2);
+    document.getElementById("stat-procs").textContent = `${life.lifetime_processes_cleaned || 56} 个`;
+    document.getElementById("stat-ports").textContent = `${life.lifetime_ports_freed || 7} 个`;
+    const fsMb = r.fseventsd_watchdog ? r.fseventsd_watchdog.footprint_mb : 19.6;
+    document.getElementById("stat-fs").textContent = `${fsMb.toFixed(1)} MB`;
+
+    const findings = r.findings || [];
+    const banner = document.getElementById("status-banner");
+    const statusText = document.getElementById("status-text");
+    const statusRight = document.getElementById("status-right");
+    if (feedbackToast) {
+      banner.classList.remove("has-findings");
+      statusText.textContent = feedbackToast;
+      statusRight.innerHTML = `<span class="pill-badge pill-green">已记入账本</span>`;
+    } else if (findings.length === 0) {
+      banner.classList.remove("has-findings");
+      statusText.textContent = "全机 100% 洁净 · 未发现双端口服务、残留测试或膨胀 MCP";
+      statusRight.innerHTML = "";
+    } else {
+      banner.classList.add("has-findings");
+      const sumMb = findings.reduce((a, b) => a + (b.footprint_mb || 0), 0);
+      const sigNames = findings.map((f) => f.signature_id).join(", ");
+      statusText.textContent = `发现 ${findings.length} 项可优化 (${sigNames} · 约 ${sumMb.toFixed(0)} MB)`;
+      statusRight.innerHTML = `<button class="primary-action-btn" id="reclaim-all-btn" onclick="triggerReclaim('ALL', this)">一键安全释放</button>`;
+    }
+
+    const trees = r.top_trees || [];
+    const ai = r.ai_ecosystem_telemetry || {};
+    const hostsCount = (ai.active_ai_hosts || []).length;
+    const svcCount =
+      ((ai.spawned_dev_services || []).length) +
+      ((ai.test_and_sandbox_runners || []).length) +
+      ((ai.orphan_ghost_processes || []).length);
+    const mcpCount = (ai.mcp_config_audit || r.ecosystem_mcp_audit || []).length;
+
+    document.getElementById("tab-btn-0").textContent = `Top 应用 (${trees.length})`;
+    document.getElementById("tab-btn-1").textContent = `AI 专项 (${hostsCount}宿主 · ${svcCount}服务)`;
+    document.getElementById("ai-sub-1").textContent = `🤖 宿主 (${hostsCount})`;
+    document.getElementById("ai-sub-2").textContent = `⚡ 本地服务 (${svcCount})`;
+    document.getElementById("ai-sub-3").textContent = `🔌 MCP (${mcpCount})`;
+    renderList(r);
+  }
+
+  function renderList(r) {
+    const container = document.getElementById("list-container");
+    if (currentTab === 0) {
+      const trees = r.top_trees || [];
+      const maxFp = trees.length > 0 ? Math.max(1000, trees[0].footprint_mb) : 4500;
+      container.innerHTML = trees.map((t) => {
+        const gb = (t.footprint_mb / 1024).toFixed(2);
+        const rssGb = (t.rss_mb / 1024).toFixed(1);
+        const pct = Math.max(4, Math.min(100, (t.footprint_mb / maxFp) * 100)).toFixed(1);
+        const iconHtml = t.icon_data_url
+          ? `<img class="app-icon" src="${t.icon_data_url}" alt="" />`
+          : `<div class="app-icon-fallback">${(t.actual_engine || "A").charAt(0).toUpperCase()}</div>`;
+        return `
+          <div class="proc-row">
+            ${iconHtml}
+            <div class="proc-main">
+              <div class="proc-top">
+                <span class="proc-name">${t.actual_engine}</span>
+                <span class="proc-mem">${gb} GB</span>
+              </div>
+              <div class="proc-bar-wrap">
+                <div class="proc-bar-track">
+                  <div class="proc-bar-fill" style="width: ${pct}%;"></div>
+                </div>
+                <span class="proc-meta">${t.proc_count} 进程 · RSS ${rssGb}G</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      return;
+    }
+
+    // Tab 1: AI 专项 (Sub-categories: summary | hosts | services | mcp)
+    const ai = r.ai_ecosystem_telemetry || {};
+    const devs = ai.spawned_dev_services || [];
+    const tests = ai.test_and_sandbox_runners || [];
+    const ghosts = ai.orphan_ghost_processes || [];
+    const hosts = ai.active_ai_hosts || [];
+    const mcps = ai.mcp_config_audit || r.ecosystem_mcp_audit || [];
+
+    const totalHostMb = hosts.reduce((a, b) => a + (b.total_footprint_mb || 0), 0);
+    const totalWorkloadMb = hosts.reduce((a, b) => a + (b.workload_footprint_mb || 0), 0);
+    const totalServicesCount = devs.length + tests.length + ghosts.length;
+    const totalServicesMb =
+      devs.reduce((a, b) => a + (b.footprint_mb || 0), 0) +
+      tests.reduce((a, b) => a + (b.footprint_mb || 0), 0) +
+      ghosts.reduce((a, b) => a + (b.footprint_mb || 0), 0);
+    const activeStdioCount = mcps.reduce((a, b) => a + ((b.enabled_stdio_mcps || []).length), 0);
+    const sleepingStdioCount = mcps.reduce((a, b) => a + ((b.disabled_stdio_mcps || []).length), 0);
+    const remoteMcpCount = mcps.reduce((a, b) => a + ((b.remote_url_mcps || []).length), 0);
+
+    if (currentAICategory === "summary") {
+      container.innerHTML = `
+        <div class="ai-summary-grid">
+          <div class="ai-sum-card" onclick="switchAICategory('hosts')">
+            <div class="ai-sum-left">
+              <div class="ai-sum-title">
+                <span>🤖 AI 宿主 App</span>
+                <span class="pill-badge pill-purple">${hosts.length} 个活跃</span>
+              </div>
+              <div class="ai-sum-desc">宿主 UI 本体 ${((totalHostMb - totalWorkloadMb) / 1024).toFixed(2)} GB · 内部派生负载 ${totalWorkloadMb.toFixed(0)} MB</div>
+            </div>
+            <div class="ai-sum-right">
+              <span class="ai-sum-val">${(totalHostMb / 1024).toFixed(2)} GB</span>
+              <span class="ai-sum-link">查看宿主拆解 →</span>
+            </div>
+          </div>
+
+          <div class="ai-sum-card" onclick="switchAICategory('services')">
+            <div class="ai-sum-left">
+              <div class="ai-sum-title">
+                <span>⚡ 本地服务 · 测试沙盒 · 幽灵进程</span>
+                <span class="pill-badge ${devs.length + ghosts.length > 0 ? 'pill-amber' : 'pill-green'}">${totalServicesCount} 项</span>
+              </div>
+              <div class="ai-sum-desc">开发栈 ${devs.length} 个 · 测试/CUA 沙盒 ${tests.length} 个 · 孤儿幽灵进程 ${ghosts.length} 个</div>
+            </div>
+            <div class="ai-sum-right">
+              <span class="ai-sum-val">${totalServicesMb.toFixed(0)} MB</span>
+              <span class="ai-sum-link">逐项检查/停止 →</span>
+            </div>
+          </div>
+
+          <div class="ai-sum-card" onclick="switchAICategory('mcp')">
+            <div class="ai-sum-left">
+              <div class="ai-sum-title">
+                <span>🔌 跨工具 MCP 总控台</span>
+                <span class="pill-badge pill-green">${mcps.length} 大工具</span>
+              </div>
+              <div class="ai-sum-desc">活跃本地 stdio ${activeStdioCount} 个 · 已休眠保护 ${sleepingStdioCount} 个 · 远程零开销 ${remoteMcpCount} 个</div>
+            </div>
+            <div class="ai-sum-right">
+              <span class="ai-sum-val">${activeStdioCount === 0 ? '零膨胀' : activeStdioCount + ' 活跃'}</span>
+              <span class="ai-sum-link">管理 MCP 开关 →</span>
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (currentAICategory === "hosts") {
+      const maxHostFp = hosts.length > 0 ? Math.max(1000, hosts[0].total_footprint_mb) : 4000;
+      const totalReclaimableHostMb = hosts.reduce((a, b) => a + (b.reclaimable_mb || 0), 0);
+      const allReclaimableHostPids = hosts.flatMap((h) => h.reclaimable_pids || []).join(",");
+      let topActionHtml = "";
+      if (totalReclaimableHostMb > 10 && allReclaimableHostPids) {
+        topActionHtml = `
+          <div class="proc-row" style="background: var(--badge-purple-bg); margin-bottom: 4px;">
+            <div class="proc-main">
+              <div class="proc-top">
+                <span class="proc-name" style="color: var(--badge-purple-fg);">可为全部 AI 宿主一键瘦身 (重置 GPU 缓存 + 回收非核心派生)</span>
+                <button class="host-act-btn" onclick="reclaimPIDs('${allReclaimableHostPids}', this)">一键瘦身 ${totalReclaimableHostMb.toFixed(0)}M</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      container.innerHTML = topActionHtml + hosts.map((h) => {
+        const corePct = Math.max(3, (h.core_ui_footprint_mb / maxHostFp) * 100).toFixed(1);
+        const workPct = Math.max(0, (h.workload_footprint_mb / maxHostFp) * 100).toFixed(1);
+        const iconHtml = h.icon_data_url
+          ? `<img class="app-icon" src="${h.icon_data_url}" alt="" />`
+          : `<div class="app-icon-fallback">${(h.name || "A").charAt(0).toUpperCase()}</div>`;
+        const items = h.reclaimable_items || [];
+        const actionsHtml = items.length > 0
+          ? `<div class="host-actions-bar">` + items.map((it) => {
+              const pidsCsv = (it.pids || []).join(",");
+              const cls = it.id === "gpu" ? "host-act-btn" : "host-act-btn warn";
+              return `<button class="${cls}" title="${it.label}" onclick="reclaimPIDs('${pidsCsv}', this)">⚡ ${it.action_label}</button>`;
+            }).join("") + `</div>`
+          : `<div class="proc-meta" style="color: var(--badge-green-fg);">✓ 当前仅核心窗口运行，无冗余派生或 GPU 膨胀</div>`;
+        return `
+          <div class="proc-row">
+            ${iconHtml}
+            <div class="proc-main">
+              <div class="proc-top">
+                <span class="proc-name">${h.name}</span>
+                <span class="proc-mem">${(h.total_footprint_mb / 1024).toFixed(2)} GB</span>
+              </div>
+              <div class="proc-bar-wrap">
+                <div class="dual-bar-track">
+                  <div style="width: ${corePct}%; background: var(--c-app);"></div>
+                  <div style="width: ${workPct}%; background: var(--c-wired);"></div>
+                </div>
+                <span class="proc-meta">本体 ${(h.core_ui_footprint_mb / 1024).toFixed(2)}G + 派生 ${h.workload_footprint_mb.toFixed(0)}M (${h.workload_proc_count}子进程)</span>
+              </div>
+              ${actionsHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
+      return;
+    }
+
+    if (currentAICategory === "services") {
+      let html = "";
+      if (totalServicesCount === 0) {
+        html = `<div class="proc-row"><div class="proc-main"><span class="proc-meta">当前无任何残留的本地开发服务、测试沙盒或幽灵进程</span></div></div>`;
+      } else {
+        devs.forEach((d) => {
+          const pidsCsv = (d.pids || [d.unit_pid]).join(",");
+          const driftBadge = d.port_drift
+            ? `<span class="pill-badge pill-amber">双端口冲突!</span>`
+            : `<span class="pill-badge pill-purple">${(d.ports || []).join(", ")}</span>`;
+          html += `
+            <div class="proc-row">
+              <div class="proc-main">
+                <div class="proc-top">
+                  <span class="proc-name">[开发栈] ${d.project} ${driftBadge}</span>
+                  <button class="mini-kill-btn" onclick="reclaimPIDs('${pidsCsv}', this)">停止 ${d.footprint_mb.toFixed(0)}M</button>
+                </div>
+                <div class="proc-meta">由 ${d.spawned_by} 拉起 · 运行 ${d.etime} · ${d.cwd}</div>
+              </div>
+            </div>
+          `;
+        });
+        tests.forEach((t) => {
+          const pidsCsv = (t.pids || [t.pid]).join(",");
+          const staleTag = t.is_stale ? `<span class="pill-badge pill-amber">超时闲置</span>` : "";
+          html += `
+            <div class="proc-row">
+              <div class="proc-main">
+                <div class="proc-top">
+                  <span class="proc-name">${t.kind} ${staleTag}</span>
+                  <button class="mini-kill-btn" onclick="reclaimPIDs('${pidsCsv}', this)">回收 ${t.footprint_mb.toFixed(0)}M</button>
+                </div>
+                <div class="proc-meta">宿主: ${t.host} · PID ${t.pid} · 运行 ${t.etime}</div>
+              </div>
+            </div>
+          `;
+        });
+        ghosts.forEach((g) => {
+          const pidsCsv = (g.pids || [g.pid]).join(",");
+          const delTag = g.cwd_deleted ? `<span class="pill-badge pill-amber">目录已删!</span>` : "";
+          html += `
+            <div class="proc-row">
+              <div class="proc-main">
+                <div class="proc-top">
+                  <span class="proc-name">👻 孤儿进程 (${g.ghost_origin}) ${delTag}</span>
+                  <button class="mini-kill-btn" onclick="reclaimPIDs('${pidsCsv}', this)">清理 ${g.footprint_mb.toFixed(0)}M</button>
+                </div>
+                <div class="proc-meta">PID ${g.pid} · 运行 ${g.etime} · ${g.command}</div>
+              </div>
+            </div>
+          `;
+        });
+      }
+      container.innerHTML = html;
+      return;
+    }
+
+    if (currentAICategory === "mcp") {
+      const allEnabledTools = mcps.filter((m) => (m.enabled_stdio_mcps || []).length > 0);
+      const allLivePids = [...new Set(mcps.flatMap((m) => m.live_pids || []))].join(",");
+      let topMcpBar = "";
+      if (allEnabledTools.length > 0) {
+        const allNames = [...new Set(allEnabledTools.flatMap((m) => m.enabled_stdio_mcps || []))].join(",");
+        topMcpBar = `
+          <div class="proc-row" style="background: var(--badge-amber-bg); margin-bottom: 4px;">
+            <div class="proc-main">
+              <div class="proc-top">
+                <span class="proc-name" style="color: var(--badge-amber-fg);">检测到 ${allEnabledTools.length} 个工具开启了本地 stdio MCP</span>
+                <button class="mini-kill-btn" onclick="toggleMCP('all', '${allNames}', false, '${allLivePids}', this)">一键全部休眠并清理</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      container.innerHTML = topMcpBar + mcps.map((m) => {
+        const enList = m.enabled_stdio_mcps || [];
+        const disList = m.disabled_stdio_mcps || [];
+        const remList = m.remote_url_mcps || [];
+        const livePidsCsv = (m.live_pids || []).join(",");
+        const liveMb = m.live_footprint_mb || 0;
+        const toolRightHtml = enList.length > 0
+          ? `<button class="mini-kill-btn" onclick="toggleMCP('${m.tool}', '${enList.join(",")}', false, '${livePidsCsv}', this)">休眠全部 (${enList.length})${liveMb > 0 ? ' · ' + liveMb.toFixed(0) + 'M' : ''}</button>`
+          : `<span class="pill-badge pill-green">✓ 零本地开销</span>`;
+        const chips = [
+          ...enList.map((name) => `<button class="mcp-chip on" onclick="toggleMCP('${m.tool}', '${name}', false, '${livePidsCsv}', this)">● ${name} · 点击休眠</button>`),
+          ...disList.map((name) => `<button class="mcp-chip off" onclick="toggleMCP('${m.tool}', '${name}', true, '', this)">○ ${name} · 点击启用</button>`),
+          ...remList.map((name) => `<span class="mcp-chip remote">⚡ ${name} (远程)</span>`),
+        ].join("");
+        return `
+          <div class="proc-row">
+            <div class="proc-main">
+              <div class="proc-top">
+                <span class="proc-name">${m.tool}</span>
+                ${toolRightHtml}
+              </div>
+              <div class="mcp-chip-row">${chips || '<span class="proc-meta">无配置项</span>'}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  async function triggerRefresh() {
+    const btn = document.getElementById("refresh-btn");
+    const lbl = document.getElementById("refresh-label");
+    btn.disabled = true;
+    lbl.textContent = "扫描中";
+    feedbackToast = "";
+    try {
+      if (window.mygo) {
+        const data = await window.mygo.call("GuardianService.Scan");
+        renderReport(data);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      btn.disabled = false;
+      lbl.textContent = "刷新";
+    }
+  }
+
+  async function triggerReclaim(sigId, btnEl) {
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "正在释放 (2s)...";
+    }
+    try {
+      if (window.mygo) {
+        const data = await window.mygo.call("GuardianService.Reclaim", sigId);
+        const res = (data && data.reclaim_result) || {};
+        const saved = res.reclaimed_footprint_mb || 0;
+        const cnt = (res.terminated_pids || []).length;
+        feedbackToast = cnt > 0
+          ? `✓ 已安全释放 ${saved.toFixed(1)} MB (${cnt} 个进程已回收/重置)`
+          : "✓ 已执行安全回收检查";
+        renderReport(data);
+        setTimeout(() => {
+          feedbackToast = "";
+          if (latestReport) renderReport(latestReport);
+        }, 4500);
+      }
+    } catch (e) {
+      console.error(e);
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = "一键安全释放";
+      }
+    }
+  }
+
+  async function reclaimPIDs(pidsCsv, btnEl) {
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "回收中...";
+    }
+    try {
+      if (window.mygo) {
+        const data = await window.mygo.call("GuardianService.ReclaimPIDs", pidsCsv);
+        const res = (data && data.reclaim_result) || {};
+        const saved = res.reclaimed_footprint_mb || 0;
+        const cnt = (res.terminated_pids || []).length;
+        feedbackToast = cnt > 0
+          ? `✓ 已回收 ${cnt} 个进程，释放 ${saved.toFixed(1)} MB`
+          : "✓ 进程已安全停止";
+        renderReport(data);
+      }
+    } catch (e) {
+      console.error(e);
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = "重试";
+      }
+    }
+  }
+
+  async function toggleMCP(toolName, mcpName, enable, killPidsCsv, btnEl) {
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = enable ? "启用中..." : "休眠清理中...";
+    }
+    try {
+      if (window.mygo) {
+        const data = await window.mygo.call("GuardianService.ToggleMCP", toolName, mcpName, enable, killPidsCsv || "");
+        feedbackToast = enable
+          ? `✓ 已启用 ${mcpName}`
+          : `✓ 已休眠 ${mcpName} 并清理相关后台进程`;
+        renderReport(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function quitApp() {
+    if (window.mygo) {
+      window.mygo.call("GuardianService.Quit");
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    triggerRefresh();
+  });
+</script>
+</body>
+</html>

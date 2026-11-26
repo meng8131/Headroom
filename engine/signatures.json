@@ -1,0 +1,376 @@
+{
+  "schema_version": "0.1.0",
+  "updated_at": "2026-11-26",
+  "description": "Machine-readable memory abuse signatures and ecosystem adapters for macOS in the AI Agent era.",
+  "env_ghost_markers": [
+    {
+      "agent": "Claude Code 👻",
+      "markers": ["CLAUDECODE=", "CLAUDE_CODE_", "CLAUDE_PROJECT_DIR="]
+    },
+    {
+      "agent": "OpenAI Codex 👻",
+      "markers": ["CODEX_HOME=", "CODEX_SHELL=", "CODEX_APP_RUNTIME"]
+    },
+    {
+      "agent": "Cursor Agent 👻",
+      "markers": ["CURSOR_TRACE_ID=", "CURSOR_AGENT=", "CURSOR_SESSION"]
+    },
+    {
+      "agent": "VS Code Terminal 👻",
+      "markers": ["VSCODE_PID=", "VSCODE_IPC_HOOK=", "TERM_PROGRAM=vscode"]
+    },
+    {
+      "agent": "Ghostty Terminal 👻",
+      "markers": ["TERM_PROGRAM=ghostty", "GHOSTTY_RESOURCES_DIR="]
+    }
+  ],
+  "host_bundle_aliases": {
+    "/Applications/ChatGPT.app": {
+      "actual_engine": "OpenAI Codex Desktop (Aperitif / Chromium)",
+      "expected_bundle_id": "com.openai.codex",
+      "role": "agent_host",
+      "config_paths": ["~/.codex/config.toml"]
+    },
+    "/Applications/Claude.app": {
+      "actual_engine": "Anthropic Claude Desktop",
+      "expected_bundle_id": "com.anthropic.claudefordesktop",
+      "role": "agent_host",
+      "config_paths": ["~/Library/Application Support/Claude/claude_desktop_config.json"]
+    },
+    "/Applications/Cursor.app": {
+      "actual_engine": "Cursor AI IDE",
+      "expected_bundle_id": "com.todesktop.230313mzl4w4u92",
+      "role": "ai_ide",
+      "config_paths": ["~/.cursor/mcp.json"]
+    },
+    "/Applications/Visual Studio Code.app": {
+      "actual_engine": "VS Code",
+      "expected_bundle_id": "com.microsoft.VSCode",
+      "role": "ai_ide",
+      "config_paths": []
+    },
+    "/Applications/Windsurf.app": {
+      "actual_engine": "Windsurf AI IDE",
+      "role": "ai_ide",
+      "config_paths": ["~/.codeium/windsurf/mcp_config.json"]
+    },
+    "/Applications/OpenCode.app": {
+      "actual_engine": "OpenCode Desktop",
+      "role": "agent_host",
+      "config_paths": []
+    },
+    "/Applications/T3 Code (Beta).app": {
+      "actual_engine": "T3 Code Desktop",
+      "role": "ai_ide",
+      "config_paths": []
+    },
+    "/Applications/Zed.app": {
+      "actual_engine": "Zed IDE",
+      "role": "ai_ide",
+      "config_paths": ["~/.config/zed/settings.json"]
+    },
+    "/Applications/Ghostty.app": {
+      "actual_engine": "Ghostty Terminal (CLI Agent Host)",
+      "role": "terminal_host",
+      "config_paths": []
+    },
+    "/Applications/BrowserOS neo.app": {
+      "actual_engine": "BrowserOS neo (Agent Browser)",
+      "role": "agent_browser",
+      "config_paths": []
+    },
+    "/Applications/Microsoft Edge.app": {
+      "actual_engine": "Microsoft Edge",
+      "role": "browser",
+      "config_paths": []
+    },
+    "/Applications/Google Chrome.app": {
+      "actual_engine": "Google Chrome",
+      "role": "browser",
+      "config_paths": []
+    },
+    "/Applications/OrbStack.app": {
+      "actual_engine": "OrbStack (Containers & Linux VM)",
+      "role": "container_runtime",
+      "config_paths": []
+    }
+  },
+  "cli_agent_patterns": [
+    {
+      "name": "Claude Code CLI",
+      "match_regex": "(?:^|/)claude(?:\\s|$)",
+      "exclude_regex": "Claude\\.app|crashpad",
+      "config_path": "~/.claude.json"
+    },
+    {
+      "name": "OpenAI Codex CLI",
+      "match_regex": "(?:^|/)codex(?:\\s|$)",
+      "exclude_regex": "exec-server|code-mode-host",
+      "config_path": "~/.codex/config.toml"
+    },
+    {
+      "name": "OpenCode CLI",
+      "match_regex": "(?:^|/)opencode(?:\\s|$)",
+      "exclude_regex": "OpenCode\\.app",
+      "config_path": "~/.config/opencode"
+    }
+  ],
+  "mcp_config_registry": [
+    {
+      "tool": "OpenAI Codex",
+      "path": "~/.codex/config.toml",
+      "format": "toml_codex"
+    },
+    {
+      "tool": "Claude Code CLI",
+      "path": "~/.claude.json",
+      "format": "json_mcp_servers"
+    },
+    {
+      "tool": "Cursor IDE",
+      "path": "~/.cursor/mcp.json",
+      "format": "json_mcp_servers"
+    },
+    {
+      "tool": "Claude Desktop",
+      "path": "~/Library/Application Support/Claude/claude_desktop_config.json",
+      "format": "json_mcp_servers"
+    },
+    {
+      "tool": "Windsurf IDE",
+      "path": "~/.codeium/windsurf/mcp_config.json",
+      "format": "json_mcp_servers"
+    }
+  ],
+  "signatures": [
+    {
+      "id": "SIG-001",
+      "slug": "duplicate-dev-server-port-drift",
+      "title": "同一项目目录下多端口重复启动的本地开发服务 (Port-Drift Zombies)",
+      "category": "duplicate_waste",
+      "severity": "high",
+      "confidence": "HIGH",
+      "requires_user_confirmation": true,
+      "confirmation_type": "select_keep_one_or_kill_all",
+      "question_template": "该项目目录同时运行了多个端口实例，是否仅保留主端口，还是全部停止？",
+      "default_action": "kill_duplicates_or_all",
+      "detector": {
+        "type": "same_cwd_multiple_listen_ports",
+        "cmd_keywords": ["vite", "next-server", "next dev", "webpack", "pnpm dev", "pnpm run dev", "npm run dev", "yarn dev", "uvicorn", "flask", "gunicorn", "manage.py runserver"],
+        "min_instances_per_cwd": 2
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "verify_port_released": true,
+        "advice": "同一源码目录存在多个开发服务器监听不同端口（通常因前序 Agent 会话未关闭原端口，后续会话自动顺延端口如 8088 -> 8089）。多余实例 100% 为冗余占用。"
+      },
+      "origin_case": "CASE-20261125-01"
+    },
+    {
+      "id": "SIG-002",
+      "slug": "agent-spawned-stale-dev-server",
+      "title": "挂在 Agent 宿主或后台超时闲置的本地业务开发服务",
+      "category": "stale_dev_stack",
+      "severity": "medium",
+      "confidence": "UNCERTAIN_CONTEXT",
+      "requires_user_confirmation": true,
+      "confirmation_type": "verify_active_development",
+      "question_template": "该本地开发服务已在后台静默超过阈值，请确认当前是否已结束该项目的开发/联调？",
+      "default_action": "ask_user_before_kill",
+      "detector": {
+        "type": "listening_dev_server",
+        "cmd_keywords": ["vite", "pnpm dev", "pnpm run dev", "npm run dev", "next", "uvicorn", "flask", "from app import server", "server.run"],
+        "min_elapsed_seconds": 3600,
+        "max_cpu_percent": 2.0
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "verify_port_released": true,
+        "advice": "Agent 在执行全栈联调或走查时拉起的前后端服务，会话结束后不会自动退出。由于单实例可能仍被开发者间歇性使用，必须先向用户确认不再联调后再停止。"
+      },
+      "origin_case": "CASE-20261125-01"
+    },
+    {
+      "id": "SIG-003",
+      "slug": "multi-session-stdio-mcp-bloat",
+      "title": "随多会话重复派生且未回收的 stdio MCP 进程群",
+      "category": "mcp_bloat",
+      "severity": "high",
+      "confidence": "HIGH",
+      "requires_user_confirmation": true,
+      "confirmation_type": "confirm_disable_config_or_kill_only",
+      "question_template": "检测到同一命令的 stdio MCP 被重复拉起多套，是否清理冗余进程并在对应工具配置中将低频 MCP 设为按需启用？",
+      "default_action": "disable_config_and_kill_instances",
+      "detector": {
+        "type": "repeated_child_command",
+        "cmd_keywords": ["mcp", "mcp-server", "/.paper/bin/paper", "/.pencil/mcp/", "magpie mcp"],
+        "exclude_keywords": ["--type=renderer"],
+        "min_duplicate_count": 2
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "config_files": ["~/.codex/config.toml", "~/.claude.json", "~/.cursor/mcp.json", "~/Library/Application Support/Claude/claude_desktop_config.json"],
+        "advice": "全局启用的命令行 (stdio) MCP 会在每个 Agent 会话/线程中各自派生一套进程且不随会话闲置回收（造成 N 会话 × M 插件的进程膨胀）。建议在对应 config 中将低频 MCP 禁用，并清理已派生实例。"
+      },
+      "origin_case": "CASE-20261125-01"
+    },
+    {
+      "id": "SIG-004",
+      "slug": "orphan-automation-test-runner",
+      "title": "自动化测试结束后残留的 Playwright / Headless 守护进程",
+      "category": "orphan_test_runner",
+      "severity": "high",
+      "confidence": "HIGH",
+      "requires_user_confirmation": true,
+      "confirmation_type": "confirm_batch_reclaim",
+      "question_template": "检测到已长时间零 CPU 静默的自动化测试守护进程，是否立即回收？",
+      "default_action": "safe_to_kill_when_idle",
+      "detector": {
+        "type": "cmdline_and_idle",
+        "cmd_keywords": ["@playwright/test/cli.js test-server", "playwright test-server", "headless_shell", "chromedp", "cypress", "vitest"],
+        "min_elapsed_seconds": 1800,
+        "max_cpu_percent": 1.0
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "advice": "IDE 插件或 Agent 启动的 Playwright test-server 在测试跑完后常驻后台。当运行时长超过阈值且 CPU 为 0% 时，可通过 SIGTERM 安全回收。"
+      },
+      "origin_case": "CASE-20261125-02"
+    },
+    {
+      "id": "SIG-005",
+      "slug": "launchd-adopted-orphan-dev-tool",
+      "title": "原宿主退出后被 launchd (PPID=1) 收养的野生孤儿工具链进程树",
+      "category": "orphan_process_tree",
+      "severity": "medium",
+      "confidence": "UNCERTAIN_CONTEXT",
+      "requires_user_confirmation": true,
+      "confirmation_type": "verify_orphan_purpose",
+      "question_template": "该进程已脱离原终端/宿主被 launchd 收养且未在 LaunchAgents 注册，请确认它是否为你刻意保留的后台任务？",
+      "default_action": "ask_user_before_kill",
+      "detector": {
+        "type": "ppid_one_dev_tool",
+        "cmd_keywords": ["/uv tool uvx", "/.cache/uv/", "npx ", "node ", "python", "esbuild --service"],
+        "exclude_keywords": ["/System/", "/Library/Apple/", "crashpad"],
+        "min_elapsed_seconds": 3600,
+        "max_cpu_percent": 1.0
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "advice": "父终端或 Agent 会话退出后未正确传递退出信号，导致 uvx/npx/python/node 进程树被 PID 1 (launchd) 收养并长期驻留后台。因无法仅凭 PPID=1 排除用户手动 nohup 后台任务，须向用户确认后整树 SIGTERM 清理。"
+      },
+      "origin_case": "CASE-20261125-02"
+    },
+    {
+      "id": "SIG-006",
+      "slug": "electron-gpu-unified-memory-creep",
+      "title": "长周期运行 Electron/Chromium 的 GPU 进程统一内存纹理膨胀",
+      "category": "gpu_footprint_creep",
+      "severity": "medium",
+      "confidence": "HIGH",
+      "requires_user_confirmation": true,
+      "confirmation_type": "confirm_seamless_gpu_reset",
+      "question_template": "该宿主的 GPU 辅助进程累积了大量统一内存纹理缓存，是否发送 SIGTERM 让宿主在 1 秒内无感重建干净的 GPU 进程（不关窗口）？",
+      "default_action": "safe_gpu_process_restart_or_close_windows",
+      "detector": {
+        "type": "gpu_footprint_creep",
+        "cmd_keywords": ["--type=gpu-process"],
+        "min_footprint_mb": 1000.0,
+        "min_footprint_to_rss_ratio": 3.0,
+        "min_elapsed_seconds": 43200
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "advice": "在 Apple Silicon 统一内存架构下，连续运行数天的 Electron/Chromium (如 VS Code、Cursor、浏览器) 的 --type=gpu-process 会累积大量未释放的 Metal/IOSurface 缓存。发送 SIGTERM 后宿主会在 1 秒内无感重建干净的 GPU 进程（不丢失已打开窗口）。"
+      },
+      "origin_case": "CASE-20261125-03"
+    },
+    {
+      "id": "SIG-007",
+      "slug": "vscode-webview-renderer-accumulation",
+      "title": "IDE 内置 Markdown Preview / 插件 Webview 独立渲染进程堆积",
+      "category": "webview_renderer_bloat",
+      "severity": "medium",
+      "confidence": "HIGH",
+      "requires_user_confirmation": true,
+      "confirmation_type": "confirm_webview_reclaim",
+      "question_template": "检测到 IDE 下累积了大量非主窗口的独立 Webview/Markdown 预览渲染进程，是否回收闲置的 Webview 渲染进程？",
+      "default_action": "kill_idle_webview_renderers",
+      "detector": {
+        "type": "vscode_webview_renderers",
+        "min_webview_count": 4,
+        "min_elapsed_seconds": 3600
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "advice": "VS Code / Cursor 的主窗口 Renderer 带有 --vscode-window-config 参数，而每个打开的 Markdown 预览、Mermaid/HTML/Office 预览或插件面板都会单独派生一个无 --vscode-window-config 的 Webview Renderer（每个占 40~200 MB）。长期不关预览 Tab 会导致十几个 Renderer 并存。"
+      },
+      "origin_case": "CASE-20261125-04"
+    },
+    {
+      "id": "SIG-008",
+      "slug": "idle-heavy-lsp-in-mixed-workspace",
+      "title": "混合工作区误唤醒并长期闲置的重型语言服务器 (tsserver / Volar / HTML Server)",
+      "category": "idle_language_server",
+      "severity": "medium",
+      "confidence": "UNCERTAIN_CONTEXT",
+      "requires_user_confirmation": true,
+      "confirmation_type": "verify_coding_vs_reading",
+      "question_template": "检测到 IDE 后台挂着已闲置数小时的 TypeScript/Vue/HTML 语言服务（通常因工作区同时挂载了代码目录），若当前仅阅读文档可安全回收，是否清理？",
+      "default_action": "ask_user_before_kill",
+      "detector": {
+        "type": "idle_lsp_servers",
+        "cmd_keywords": ["typescript/lib/tsserver.js", "typescript/lib/typingsInstaller.js", "vue.volar", "htmlServerMain", "pyright", "eslintServer"],
+        "min_elapsed_seconds": 3600,
+        "max_cpu_percent": 1.0
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "advice": "当 VS Code 工作区同时包含大型代码仓库（如整个 ~/Projects 根目录或前端 Monorepo）时，即使只看 Markdown 也会常驻启动 3GB 堆上限的 tsserver + Vue Volar 与 HTML Language Server。若当前不编写前端代码，可回收这些 LSP 进程，并将文档目录与代码目录拆分为独立工作区。"
+      },
+      "origin_case": "CASE-20261125-04"
+    },
+    {
+      "id": "SIG-009",
+      "slug": "deleted-cwd-zombie-process",
+      "title": "工作目录已从磁盘删除的僵尸开发/构建进程 (Deleted Folder / Removed Worktree)",
+      "category": "deleted_cwd_zombie",
+      "severity": "high",
+      "confidence": "HIGH",
+      "requires_user_confirmation": true,
+      "confirmation_type": "confirm_deleted_cwd_reclaim",
+      "question_template": "该进程所在的工作目录或 git worktree 已被删除，属于 100% 僵尸残留进程，是否立即回收？",
+      "default_action": "safe_to_kill_immediately",
+      "detector": {
+        "type": "deleted_working_directory"
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "advice": "Agent 在临时目录或 git worktree 中启动了 node/python/构建进程，任务结束后删除了目录但未终止进程。由于其 CWD 已不存在，继续运行毫无意义，可 100% 安全终止。"
+      },
+      "origin_case": "OSS-LEFTOVERS-BENCHMARK"
+    },
+    {
+      "id": "SIG-010",
+      "slug": "fseventsd-system-memory-leak",
+      "title": "macOS 系统文件事件守护进程 (fseventsd) 内存泄漏告警",
+      "category": "system_daemon_leak",
+      "severity": "high",
+      "confidence": "HIGH",
+      "requires_user_confirmation": true,
+      "confirmation_type": "confirm_fseventsd_restart",
+      "question_template": "检测到系统 fseventsd 因高频文件变动（worktree/node_modules）发生内存膨胀，是否重启 fseventsd（launchd 会立即以 ~5MB 重建）？",
+      "default_action": "restart_fseventsd_with_admin",
+      "detector": {
+        "type": "fseventsd_watchdog",
+        "max_footprint_mb": 200.0,
+        "max_cpu_percent": 20.0
+      },
+      "remediation": {
+        "signal": "SIGTERM",
+        "advice": "长期运行多个 Coding Agent 频繁修改 git worktree 与 node_modules 会导致 macOS 的 fseventsd 泄漏至数百 MB 甚至数十 GB。向其发送 SIGTERM 后 launchd 会在 1 秒内拉起约 5 MB 的全新实例。"
+      },
+      "origin_case": "OSS-LEFTOVERS-BENCHMARK"
+    }
+  ]
+}

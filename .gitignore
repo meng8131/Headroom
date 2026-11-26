@@ -1,0 +1,5 @@
+.DS_Store
+dist/
+*.dmg
+*.app
+palette-studio.html
