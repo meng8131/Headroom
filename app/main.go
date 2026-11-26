@@ -32,6 +32,7 @@ func resolveEngineScript() string {
 		candidates := []string{
 			filepath.Join(exeDir, "..", "Resources", "engine", "inspect_memory.py"),
 			filepath.Join(exeDir, "..", "Resources", "inspect_memory.py"),
+			filepath.Join(exeDir, "..", "engine", "inspect_memory.py"),
 			filepath.Join(exeDir, "..", "..", "engine", "inspect_memory.py"),
 		}
 		for _, c := range candidates {
@@ -43,7 +44,7 @@ func resolveEngineScript() string {
 	if wd, err := os.Getwd(); err == nil {
 		for _, c := range []string{
 			filepath.Join(wd, "engine", "inspect_memory.py"),
-			filepath.Join(wd, "..", "..", "engine", "inspect_memory.py"),
+			filepath.Join(wd, "..", "engine", "inspect_memory.py"),
 		} {
 			if _, err := os.Stat(c); err == nil {
 				return c

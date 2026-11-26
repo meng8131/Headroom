@@ -1,4 +1,4 @@
-module memory-guardian-mygo
+module headroom
 
 go 1.27.4
 

@@ -53,7 +53,7 @@ python3 engine/inspect_memory.py --fast
 python3 engine/inspect_memory.py --fast --reclaim-sigs SIG-001,SIG-004,SIG-006
 
 # 3. Build Headroom.app and .dmg from source (requires Go 1.27+)
-cd apps/mygo-guardian
+cd app
 go run github.com/egoist/mygo/cmd/mygo@latest build -skip-build-command .
 ```
 
@@ -101,7 +101,7 @@ python3 engine/inspect_memory.py --fast
 python3 engine/inspect_memory.py --fast --reclaim-sigs SIG-001,SIG-004,SIG-006
 
 # 3. 从源码编译生成 Headroom.app 与 .dmg (需 Go 1.27+)
-cd apps/mygo-guardian
+cd app
 go run github.com/egoist/mygo/cmd/mygo@latest build -skip-build-command .
 ```
 
@@ -126,7 +126,11 @@ go run github.com/egoist/mygo/cmd/mygo@latest build -skip-build-command .
 
 ### Documentation / 规范文档
 
-- [Product Requirements / 产品需求规格说明书 (PRD.md)](PRD.md)
-- [Design Specification / 设计宪章与交互规范 (DESIGN.md)](DESIGN.md)
-- [Technical Architecture / 技术架构与实现规范 (TECH.md)](TECH.md)
+进入本仓库开展 AI 协同开发前，请先阅读 **[AGENTS_PROJECT.md](AGENTS_PROJECT.md)**（单一事实源路由、公开仓脱敏红线与验证门禁）。现行活文档集中维护于 **[guidebook/](guidebook/README.md)**：
+
+- [Guidebook Index / 规范中心总览 (guidebook/README.md)](guidebook/README.md)
+- [Product Requirements / 产品需求规格说明书 (guidebook/PRD.md)](guidebook/PRD.md)
+- [Design Specification / 设计宪章与交互规范 (guidebook/DESIGN.md)](guidebook/DESIGN.md)
+- [Technical Architecture / 技术架构与实现规范 (guidebook/TECH.md)](guidebook/TECH.md)
+- [Changelog / 版本发布记录 (guidebook/CHANGELOG.md)](guidebook/CHANGELOG.md)
 - [Case Ledger & Signature Evolution / 实战案例与签名进化台账 (engine/case-ledger.md)](engine/case-ledger.md)
