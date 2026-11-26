@@ -9,10 +9,10 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/draw"
 	"image/png"
 	"io/fs"
 	"log"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -85,16 +85,26 @@ type fseventsdWatchdog struct {
 	Status      string  `json:"status"`
 }
 
+type topChild struct {
+	PID         int     `json:"pid"`
+	Role        string  `json:"role"`
+	FootprintMB float64 `json:"footprint_mb"`
+	RssMB       float64 `json:"rss_mb"`
+	Etime       string  `json:"etime"`
+	Reclaimable bool    `json:"reclaimable"`
+}
+
 type topTree struct {
-	RootPID      int     `json:"root_pid"`
-	BundlePath   string  `json:"bundle_path"`
-	ActualEngine string  `json:"actual_engine"`
-	BundleID     string  `json:"bundle_id"`
-	FootprintMB  float64 `json:"footprint_mb"`
-	RssMB        float64 `json:"rss_mb"`
-	ProcCount    int     `json:"proc_count"`
-	Etime        string  `json:"etime"`
-	IconDataURL  string  `json:"icon_data_url,omitempty"`
+	RootPID      int        `json:"root_pid"`
+	BundlePath   string     `json:"bundle_path"`
+	ActualEngine string     `json:"actual_engine"`
+	BundleID     string     `json:"bundle_id"`
+	FootprintMB  float64    `json:"footprint_mb"`
+	RssMB        float64    `json:"rss_mb"`
+	ProcCount    int        `json:"proc_count"`
+	Etime        string     `json:"etime"`
+	TopChildren  []topChild `json:"top_children"`
+	IconDataURL  string     `json:"icon_data_url,omitempty"`
 }
 
 type finding struct {
@@ -327,6 +337,10 @@ func (s *guardianApp) updateTrayFromReport(r *guardianReport) {
 	if s.tray == nil || r == nil {
 		return
 	}
+	totalRAM := math.Max(16.0, r.SystemMemory.TotalRamGB)
+	ratio := math.Min(0.95, math.Max(0.12, r.TotalProcessFootprintGB/totalRAM))
+	s.tray.SetIcon(trayGaugeIcon(ratio), true)
+
 	fp := fmt.Sprintf("%4.1fG", r.TotalProcessFootprintGB)
 	var rec float64
 	for _, f := range r.Findings {
@@ -341,42 +355,27 @@ func (s *guardianApp) updateTrayFromReport(r *guardianReport) {
 }
 
 func (s *guardianApp) show() {
-	if s.win == nil || s.tray == nil {
+	if s.win == nil {
 		return
-	}
-	anchor := s.tray.Bounds()
-	if anchor.Width == 0 || anchor.Height == 0 {
-		s.win.Center()
-	} else {
-		area := mygo.Screen.DisplayNearestPoint(mygo.Point{
-			X: anchor.X + anchor.Width/2,
-			Y: anchor.Y + anchor.Height/2,
-		}).WorkArea
-		b := s.win.Bounds()
-		x := anchor.X + (anchor.Width-b.Width)/2
-		y := anchor.Y + anchor.Height + 6
-		if y+b.Height > area.Y+area.Height {
-			y = anchor.Y - b.Height - 6
-		}
-		x = max(area.X, min(x, area.X+max(0, area.Width-b.Width)))
-		y = max(area.Y, min(y, area.Y+max(0, area.Height-b.Height)))
-		s.win.SetPosition(x, y)
 	}
 	s.win.Show()
 }
 
 func (s *guardianApp) toggle() {
+	if s.win == nil {
+		return
+	}
 	if s.win.IsVisible() {
 		s.win.Hide()
 	} else {
-		s.show()
+		s.win.Show()
 	}
 }
 
 func (s *guardianApp) ready() {
 	var err error
 	s.tray, err = mygo.NewTray(mygo.TrayOptions{
-		Icon:            trayIcon(),
+		Icon:            trayGaugeIcon(0.28),
 		IconIsTemplate:  true,
 		MonospacedTitle: true,
 		ToolTip:         "Headroom — 点击打开或收起面板",
@@ -386,24 +385,15 @@ func (s *guardianApp) ready() {
 	}
 	s.tray.SetTitle(" 28.6G")
 
-	s.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:             "Headroom",
-		URL:               "/",
-		Panel:             true,
-		Frameless:         true,
-		Transparent:       true,
-		Vibrancy:          mygo.VibrancyGlass,
-		CornerRadius:      22,
-		Width:             460,
-		Height:            650,
-		DisableResize:     true,
-		DisableMinimize:   true,
-		DisableMaximize:   true,
-		DisableFullScreen: true,
-		AlwaysOnTop:       true,
-		SkipTaskbar:       true,
+	s.win = mygo.NewFlyout(mygo.FlyoutOptions{
+		Tray:      s.tray,
+		Placement: mygo.PlacementBottom,
+		Popover:   true,
+		Focusable: true,
+		Width:     416,
+		Height:    596,
+		URL:       "/",
 	})
-	s.win.OnBlur(s.win.Hide)
 	s.win.OnClose(func(e *mygo.CloseEvent) {
 		if !s.quitting {
 			e.PreventDefault()
@@ -441,22 +431,54 @@ func (s *guardianApp) ready() {
 	s.show()
 }
 
-func trayIcon() []byte {
-	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
-	ink := color.NRGBA{R: 99, G: 102, B: 241, A: 255}
-	if runtime.GOOS == "darwin" {
-		ink = color.NRGBA{A: 255}
-	}
-	for _, r := range []image.Rectangle{
-		image.Rect(6, 6, 26, 9), image.Rect(6, 23, 26, 26),
-		image.Rect(6, 9, 9, 23), image.Rect(23, 9, 26, 23),
-		image.Rect(12, 12, 20, 20),
-		image.Rect(11, 2, 14, 6), image.Rect(18, 2, 21, 6),
-		image.Rect(11, 26, 14, 30), image.Rect(18, 26, 21, 30),
-		image.Rect(2, 11, 6, 14), image.Rect(2, 18, 6, 21),
-		image.Rect(26, 11, 30, 14), image.Rect(26, 18, 30, 21),
-	} {
-		draw.Draw(img, r, image.NewUniform(ink), image.Point{}, draw.Src)
+// trayGaugeIcon draws an anti-aliased 32x32 Retina circular memory gauge (template icon for macOS MenuBar).
+// The outer ring track is drawn at 32% alpha, the active arc (starting at 12 o'clock) at 100% alpha,
+// with a crisp center core dot.
+func trayGaugeIcon(ratio float64) []byte {
+	const size = 32
+	img := image.NewNRGBA(image.Rect(0, 0, size, size))
+	cx, cy := 15.5, 15.5
+	outerR := 12.2
+	innerR := 8.6
+	coreR := 2.8
+
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			dx := float64(x) - cx
+			dy := float64(y) - cy
+			dist := math.Hypot(dx, dy)
+
+			var alpha float64
+			// Center core dot with 1px smooth anti-aliasing
+			if dist <= coreR+0.7 {
+				alpha = math.Max(0, math.Min(1, coreR+0.5-dist)) * 0.92
+			} else if dist >= innerR-0.7 && dist <= outerR+0.7 {
+				// Ring coverage factor (smooth inner & outer edges)
+				covOuter := math.Max(0, math.Min(1, outerR+0.5-dist))
+				covInner := math.Max(0, math.Min(1, dist-(innerR-0.5)))
+				ringCov := covOuter * covInner
+
+				// Angle from 12 o'clock clockwise in [0, 1)
+				ang := math.Atan2(dx, -dy) / (2 * math.Pi)
+				if ang < 0 {
+					ang += 1.0
+				}
+				if ang <= ratio {
+					alpha = ringCov * 1.0
+				} else {
+					alpha = ringCov * 0.30
+				}
+			}
+
+			if alpha > 0.01 {
+				a8 := uint8(math.Round(alpha * 255))
+				if runtime.GOOS == "darwin" {
+					img.SetNRGBA(x, y, color.NRGBA{R: 0, G: 0, B: 0, A: a8})
+				} else {
+					img.SetNRGBA(x, y, color.NRGBA{R: 16, G: 185, B: 129, A: a8})
+				}
+			}
+		}
 	}
 	var b bytes.Buffer
 	_ = png.Encode(&b, img)

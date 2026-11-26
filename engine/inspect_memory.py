@@ -1001,6 +1001,41 @@ def evaluate_signatures(
     return findings, managed_daemons
 
 
+def classify_child_role(pid: int, root_pid: int, args: str, comm: str) -> Tuple[str, bool]:
+    """Return a concise human-readable role label and whether this child is individually reclaimable."""
+    if pid == root_pid:
+        return "App 主进程 (核心窗口)", False
+    low = args.lower()
+    if "--type=gpu-process" in low:
+        return "GPU 纹理渲染进程 (可无感重建)", True
+    if ("code helper (renderer)" in low or "cursor helper (renderer)" in low) and "--vscode-window-config=" not in args:
+        return "独立 Webview / Markdown 预览沙箱", True
+    if "--type=renderer" in low:
+        return "窗口 / 标签页视图渲染器 (Renderer)", False
+    if any(k in low for k in ["tsserver", "typingsinstaller", "volar", "htmlservermain", "jsonservermain", "pyright", "eslint"]):
+        return "LSP 语言分析服务", True
+    if "code helper (plugin)" in low or "--extensionhost" in low or "extension-host" in low:
+        return "IDE 插件扩展宿主 (Extension Host)", False
+    if "codex app-server" in low:
+        return "Codex 核心守护服务 (app-server)", False
+    if "node_repl" in low or "cua_node" in low:
+        return "CUA / Node REPL 沙盒", True
+    if "playwright" in low:
+        return "Playwright 自动化测试服务", True
+    if "vite" in low or "pnpm" in low or "next" in low:
+        return "派生的本地前端开发服务", True
+    if "--type=utility" in low:
+        if "network.mojom" in low:
+            return "网络通信服务 (Network Service)", False
+        if "storage.mojom" in low:
+            return "本地存储服务 (Storage Service)", False
+        if "audio.mojom" in low:
+            return "音频服务 (Audio Service)", False
+        return "基础辅助服务 (Utility Service)", False
+    base = os.path.basename(comm) if comm else "子进程"
+    return base[:32], False
+
+
 def summarize_top_trees(
     procs: Dict[int, Dict[str, Any]],
     children: Dict[int, List[int]],
@@ -1021,6 +1056,22 @@ def summarize_top_trees(
         bundle = extract_app_bundle(root_args)
         bundle_info = read_bundle_info(bundle) if bundle else {}
         alias_info = aliases.get(bundle, {}) if bundle else {}
+
+        sorted_sub = sorted(sub_pids, key=lambda x: (procs[x]["footprint_mb"], procs[x]["rss_mb"]), reverse=True)[:5]
+        top_children = []
+        for sp in sorted_sub:
+            role_label, can_reclaim = classify_child_role(sp, root_pid, procs[sp]["args"], procs[sp]["comm"])
+            top_children.append(
+                {
+                    "pid": sp,
+                    "role": role_label,
+                    "footprint_mb": procs[sp]["footprint_mb"],
+                    "rss_mb": procs[sp]["rss_mb"],
+                    "etime": procs[sp]["etime"],
+                    "reclaimable": can_reclaim,
+                }
+            )
+
         trees.append(
             {
                 "root_pid": root_pid,
@@ -1032,6 +1083,7 @@ def summarize_top_trees(
                 "proc_count": len(sub_pids),
                 "etime": procs[root_pid]["etime"],
                 "root_args": root_args[:110],
+                "top_children": top_children,
             }
         )
     trees.sort(key=lambda x: (x["footprint_mb"], x["rss_mb"]), reverse=True)
