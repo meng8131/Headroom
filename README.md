@@ -5,7 +5,7 @@
 **Reclaim the memory your AI coding agents, IDEs, and background dev servers left running on macOS.**  
 **为 AI 编程时代打造的 macOS 原生菜单栏内存全景对账与冗余治理工具**
 
-[English](#english) · [简体中文](#简体中文) · [Download V0.1.0 DMG](https://github.com/meng8131/Headroom/releases/download/V0.1.0/headroom-0.1.0-arm64.dmg) · [Releases](https://github.com/meng8131/Headroom/releases)
+[English](#english) · [简体中文](#简体中文) · [Download V0.1.2 DMG](https://github.com/meng8131/Headroom/releases/download/V0.1.2/headroom-0.1.2-arm64.dmg) · [Releases](https://github.com/meng8131/Headroom/releases)
 
 </div>
 
@@ -34,14 +34,14 @@ In the AI-native development era, running multiple AI coding agents and IDEs sid
 | **1. 100% Reconciled Memory Bar (`libproc` + `vm_stat`)** | Reads kernel `ri_phys_footprint` across 800+ processes in `<450ms` via `libSystem.B.dylib` (`proc_pid_rusage`) and reconciles the exact 4-part equation:<br>`① Process Footprints + ② MADV_FREE Reusable Pool + ③ Wired & Compressed = Reported Used` |
 | **2. AI Special Governance (`AI 专项`)** | Organized into a cross-category summary and 3 drill-down views:<br>- **🤖 AI Hosts**: Splits **Host Core UI** vs. **Spawned Workload** with one-click **GPU Cache Reset** (1s seamless respawn without closing windows), **Webview Preview Cleanup**, and **Idle LSP Reclamation**.<br>- **⚡ Local Services & Sandboxes**: Lists agent-spawned dev stacks (with CWD & port-drift alerts), Playwright/CUA test sandboxes, and `PPID=1` Ghost processes (`👻`, traced via environment markers `CLAUDECODE`, `CODEX_HOME`, `CURSOR_TRACE_ID`, `VSCODE_PID` and `Deleted CWD` checks).<br>- **🔌 Cross-Tool MCP Switchboard**: Audits and toggles local `stdio` MCPs vs. zero-overhead remote `HTTP/SSE` MCPs across Codex, Claude Code, Cursor, Claude Desktop, and Windsurf. |
 | **3. 5-Layer Safety Guardrails & Lifetime Ledger** | Programmatically blocks killing `PID <= 1`, macOS system services, registered `~/Library/LaunchAgents`, root `.app` windows, and the active caller chain. Verifies `(PID, args)` before sending `SIGTERM` and records net reclaimed GBs in `~/.mac-memory-guardian/history.json`. |
-| **4. Native macOS MenuBar App (`<10 MB`)** | Built with [MyGo](https://mygo.run) (`Pure Go` + `WKWebView` + `VibrancyGlass` + `#03 Tropical Lime` theme). Runs as a Dock-less menu bar accessory (`LSUIElement: true`) with a ~42 MB footprint. |
+| **4. Native macOS MenuBar App (`<10 MB`)** | Built with [MyGo](https://mygo.run) (`Pure Go` + `WKWebView` + `NSPopover` Vibrancy). Supports **System / Light / Dark Appearance**, **7 Accent Presets + Custom Color Picker** (with 4-segment bar anti-collision harmonizer), and runs as a Dock-less menu bar accessory (`LSUIElement: true`) with a ~42 MB footprint. |
 
 ---
 
 ### Quick Start
 
 #### Option 1: Download Prebuilt macOS App (Recommended)
-1. Download [**`headroom-0.1.0-arm64.dmg`**](https://github.com/meng8131/Headroom/releases/download/V0.1.0/headroom-0.1.0-arm64.dmg) from [Releases](https://github.com/meng8131/Headroom/releases/tag/V0.1.0).
+1. Download [**`headroom-0.1.2-arm64.dmg`**](https://github.com/meng8131/Headroom/releases/download/V0.1.2/headroom-0.1.2-arm64.dmg) from [Releases](https://github.com/meng8131/Headroom/releases/tag/V0.1.2).
 2. Open the DMG and drag **`Headroom.app`** into `/Applications`.
 
 #### Option 2: Run CLI Inspector or Build from Source
@@ -82,14 +82,14 @@ go run github.com/egoist/mygo/cmd/mygo@latest build -skip-build-command .
 | **1. 四项 100% 闭合内存对账 (`libproc` + `vm_stat`)** | 通过 `libSystem.B.dylib` (`proc_pid_rusage`) 在 `<450ms` 内直读全机 800+ 进程的内核级 `ri_phys_footprint`，实现与系统监控面板 100% 闭合的四项对账：<br>`① 进程真实占用 + ② 已释放零延迟热备池 (MADV_FREE) + ③ 内核锁定与压缩 = 面板表观已用` |
 | **2. AI 专项治理 (`AI 专项`)** | 支持 **📊 跨类汇总** 与 **3 类独立明细钻取**：<br>- **🤖 宿主 App**：拆解 **宿主 UI 本体** vs **内部派生负载**，支持一键 **重置 GPU 缓存**（1 秒无感重建、不关窗口）、**回收独立 Webview 预览**、**回收闲置语言服务 (LSP)** 与 **清理派生沙盒**。<br>- **⚡ 本地服务 & 测试沙盒**：实时识别 AI 拉起的本地开发栈（含端口冲突告警）、Playwright/CUA 测试沙盒，以及通过环境变量指纹（`CLAUDECODE`、`CODEX_HOME`、`CURSOR_TRACE_ID`、`VSCODE_PID`）与消失目录检测（`Deleted CWD`）还原血缘的 `PPID=1` 幽灵进程 (`👻`)。<br>- **🔌 跨工具 MCP 总控台**：审计并一键切换 `OpenAI Codex`、`Claude Code`、`Cursor`、`Claude Desktop`、`Windsurf` 的本地 `stdio` MCP 启用/休眠状态并同步清理后台进程。 |
 | **3. 五重防误杀护栏与累计节省账本** | 代码级强制保护 `PID <= 1`、macOS 系统核心进程、`~/Library/LaunchAgents` 常驻服务、桌面应用根主窗口及当前调用链自身；发送 `SIGTERM` 前二次核对进程启动参数防 PID 复用，并将每次实测净释放的内存记入 `~/.mac-memory-guardian/history.json` 累计激励账本。 |
-| **4. 轻量原生 macOS MenuBar 应用 (`<10 MB`)** | 基于 [MyGo](https://mygo.run/zh)（`Pure Go` + `WKWebView` + `VibrancyGlass` + `#03 热带青柠` 主题）构建，`LSUIElement: true` 纯状态栏驻留不占 Dock，自身运行 Footprint 仅 ~42 MB。 |
+| **4. 轻量原生 macOS MenuBar 应用 (`<10 MB`)** | 基于 [MyGo](https://mygo.run/zh)（`Pure Go` + `WKWebView` + 原生 `NSPopover` 毛玻璃）构建，支持 **跟随系统 / 浅色 / 深色外观切换** 与 **7 色预设 + 自定义强调色取色器**（内置四色条防撞色协调），`LSUIElement: true` 纯状态栏驻留不占 Dock，自身运行 Footprint 仅 ~42 MB。 |
 
 ---
 
 ### 快速开始
 
 #### 方式 1：直接下载安装包（推荐）
-1. 在 [Releases 页面](https://github.com/meng8131/Headroom/releases/tag/V0.1.0) 下载 [**`headroom-0.1.0-arm64.dmg`**](https://github.com/meng8131/Headroom/releases/download/V0.1.0/headroom-0.1.0-arm64.dmg)。
+1. 在 [Releases 页面](https://github.com/meng8131/Headroom/releases/tag/V0.1.2) 下载 [**`headroom-0.1.2-arm64.dmg`**](https://github.com/meng8131/Headroom/releases/download/V0.1.2/headroom-0.1.2-arm64.dmg)。
 2. 双击挂载 DMG，将 **`Headroom.app`** 拖入 `/Applications` 即可使用（内置完整检测引擎，零外部目录依赖）。
 
 #### 方式 2：命令行直接运行或源码编译
@@ -131,6 +131,7 @@ go run github.com/egoist/mygo/cmd/mygo@latest build -skip-build-command .
 - [Guidebook Index / 规范中心总览 (guidebook/README.md)](guidebook/README.md)
 - [Product Requirements / 产品需求规格说明书 (guidebook/PRD.md)](guidebook/PRD.md)
 - [Design Specification / 设计宪章与交互规范 (guidebook/DESIGN.md)](guidebook/DESIGN.md)
+- [Stage-0 UI Prototype Template / 交互原型母版 (prototypes/_template.html)](prototypes/_template.html)
 - [Technical Architecture / 技术架构与实现规范 (guidebook/TECH.md)](guidebook/TECH.md)
 - [Changelog / 版本发布记录 (guidebook/CHANGELOG.md)](guidebook/CHANGELOG.md)
 - [Case Ledger & Signature Evolution / 实战案例与签名进化台账 (engine/case-ledger.md)](engine/case-ledger.md)

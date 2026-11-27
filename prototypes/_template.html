@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Headroom · Stage-0 Interactive Prototype Template (_template.html)</title>
+<style>
+  /* ==========================================================================
+     1. Prototype Studio Shell & Simulated macOS Desktop Wallpaper Canvas
+     ========================================================================== */
+  :root {
+    color-scheme: light dark;
+    --studio-bar-bg: rgba(255, 255, 255, 0.82);
+    --studio-bar-border: rgba(15, 23, 42, 0.08);
+    --studio-text: #0f172a;
+    --studio-sub: #475569;
+
+    /* Simulated Light macOS Sequoia / OS 27 Wallpaper behind NSPopover */
+    --desktop-wallpaper:
+      radial-gradient(at 18% 15%, rgba(56, 189, 248, 0.42) 0px, transparent 52%),
+      radial-gradient(at 82% 22%, rgba(16, 185, 129, 0.36) 0px, transparent 55%),
+      radial-gradient(at 50% 80%, rgba(99, 102, 241, 0.28) 0px, transparent 60%),
+      linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #f1f5f9 100%);
+
+    /* NSPopover Outer Glass Shell (Light Appearance) */
+    --popover-shell-bg: rgba(242, 245, 250, 0.72);
+    --popover-shell-border: rgba(255, 255, 255, 0.75);
+    --popover-shell-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.10);
+
+    /* Headroom Production Optical Tokens (Light NSPopover) */
+    --well-bg: rgba(255, 255, 255, 0.52);
+    --well-border: rgba(0, 0, 0, 0.08);
+    --well-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 8px rgba(0, 0, 0, 0.03);
+    --row-hover: rgba(0, 0, 0, 0.055);
+    --seg-well-bg: rgba(0, 0, 0, 0.065);
+    --seg-knob-bg: rgba(255, 255, 255, 0.88);
+    --seg-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+
+    --text-primary: #111827;
+    --text-secondary: rgba(17, 24, 39, 0.68);
+    --text-tertiary: rgba(17, 24, 39, 0.50);
+    --track-bg: rgba(0, 0, 0, 0.08);
+    --divider: rgba(0, 0, 0, 0.07);
+    --btn-bg: rgba(0, 0, 0, 0.065);
+    --btn-hover: rgba(0, 0, 0, 0.12);
+
+    /* #03 Tropical Lime Data Accents */
+    --c-app: #10b981;
+    --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
+    --c-pool: #06b6d4;
+    --c-wired: #f97316;
+    --c-cache: #3b82f6;
+
+    --tint-green-bg: rgba(16, 185, 129, 0.15);
+    --tint-green-fg: #059669;
+    --tint-aqua-fg: #0891b2;
+    --tint-orange-bg: rgba(249, 115, 22, 0.15);
+    --tint-orange-fg: #ea580c;
+  }
+
+  html[data-theme="dark"] {
+    --studio-bar-bg: rgba(15, 18, 26, 0.82);
+    --studio-bar-border: rgba(255, 255, 255, 0.10);
+    --studio-text: #f8fafc;
+    --studio-sub: #94a3b8;
+
+    /* Simulated Dark macOS Desktop Wallpaper behind NSPopover */
+    --desktop-wallpaper:
+      radial-gradient(at 20% 18%, rgba(16, 185, 129, 0.24) 0px, transparent 50%),
+      radial-gradient(at 80% 25%, rgba(6, 182, 212, 0.22) 0px, transparent 52%),
+      radial-gradient(at 45% 85%, rgba(59, 130, 246, 0.18) 0px, transparent 58%),
+      linear-gradient(135deg, #090d16 0%, #111827 52%, #0f172a 100%);
+
+    /* NSPopover Outer Glass Shell (Dark Appearance) */
+    --popover-shell-bg: rgba(36, 40, 48, 0.72);
+    --popover-shell-border: rgba(255, 255, 255, 0.16);
+    --popover-shell-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.72), 0 0 0 0.5px rgba(0, 0, 0, 0.65);
+
+    /* Headroom Production Optical Tokens (Dark NSPopover — Reference-Matched) */
+    --well-bg: rgba(0, 0, 0, 0.22);
+    --well-border: rgba(255, 255, 255, 0.10);
+    --well-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+    --row-hover: rgba(255, 255, 255, 0.07);
+    --seg-well-bg: rgba(0, 0, 0, 0.22);
+    --seg-knob-bg: rgba(255, 255, 255, 0.16);
+    --seg-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+
+    --text-primary: rgba(255, 255, 255, 0.95);
+    --text-secondary: rgba(255, 255, 255, 0.68);
+    --text-tertiary: rgba(255, 255, 255, 0.50);
+    --track-bg: rgba(255, 255, 255, 0.12);
+    --divider: rgba(255, 255, 255, 0.08);
+    --btn-bg: rgba(255, 255, 255, 0.10);
+    --btn-hover: rgba(255, 255, 255, 0.18);
+
+    --c-app: #10b981;
+    --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
+    --c-pool: #22d3ee;
+    --c-wired: #fb923c;
+    --c-cache: #60a5fa;
+
+    --tint-green-bg: rgba(16, 185, 129, 0.20);
+    --tint-green-fg: #34d399;
+    --tint-aqua-fg: #22d3ee;
+    --tint-orange-bg: rgba(249, 115, 22, 0.20);
+    --tint-orange-fg: #fb923c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    min-height: 100vh;
+    background: var(--desktop-wallpaper);
+    background-attachment: fixed;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", sans-serif;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Prototype Control Toolbar */
+  .proto-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--studio-bar-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--studio-bar-border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .proto-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .proto-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--tint-green-bg);
+    color: var(--tint-green-fg);
+  }
+  .proto-title { font-size: 14px; font-weight: 700; color: var(--studio-text); }
+  .proto-sub { font-size: 11.5px; color: var(--studio-sub); }
+  .proto-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .p-btn {
+    appearance: none;
+    border: 1px solid var(--studio-bar-border);
+    background: rgba(128, 128, 128, 0.10);
+    color: var(--studio-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .p-btn:hover { background: rgba(128, 128, 128, 0.18); }
+  .p-btn.active {
+    background: var(--c-app);
+    color: #fff;
+    border-color: transparent;
+  }
+
+  /* Stage Area with Simulated macOS Status Bar + NSPopover Arrow */
+  .stage-wrap {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 36px;
+    padding: 28px 24px 70px;
+    flex-wrap: wrap;
+  }
+  .popover-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stage-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--studio-sub);
+    margin-bottom: 10px;
+    background: var(--studio-bar-bg);
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--studio-bar-border);
+  }
+
+  /* Simulated macOS MenuBar Status Pill */
+  .sim-menubar-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 7px;
+    background: var(--popover-shell-bg);
+    backdrop-filter: blur(30px) saturate(190%);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    border: 0.5px solid var(--popover-shell-border);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  .popover-beak {
+    width: 16px;
+    height: 9px;
+    margin-top: 2px;
+    margin-bottom: -1px;
+    z-index: 3;
+    background: var(--popover-shell-bg);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  }
+
+  /* 1:1 Simulated AppKit NSPopover Frame (416 x 596 pt) */
+  .nspopover-frame {
+    width: 416px;
+    height: 596px;
+    border-radius: 18px;
+    background: var(--popover-shell-bg);
+    backdrop-filter: blur(42px) saturate(195%);
+    -webkit-backdrop-filter: blur(42px) saturate(195%);
+    border: 0.5px solid var(--popover-shell-border);
+    box-shadow: var(--popover-shell-shadow);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 10px;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  /* ==========================================================================
+     2. Production Headroom Component Styles (Mirrors app/web/index.html)
+     ========================================================================== */
+  .cc-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 0; }
+  .cc-title-group { display: flex; align-items: center; gap: 7px; }
+  .status-led { width: 7px; height: 7px; border-radius: 50%; background: var(--c-app); box-shadow: 0 0 6px rgba(16, 185, 129, 0.55); }
+  .cc-title { font-size: 13px; font-weight: 600; letter-spacing: -0.15px; }
+  .cc-subtitle { font-size: 11px; font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .icon-btn {
+    appearance: none; border: none; background: var(--btn-bg); color: var(--text-secondary);
+    width: 24px; height: 24px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--btn-hover); color: var(--text-primary); }
+
+  .platter-grid { display: grid; grid-template-columns: 1.36fr 1fr; gap: 8px; }
+  .platter {
+    background: var(--well-bg); border: 1px solid var(--well-border); box-shadow: var(--well-shadow);
+    border-radius: 14px; padding: 12px 13px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+  }
+  .platter-label { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+  .platter-sub { font-size: 10.5px; font-weight: 500; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .metric-hero { display: flex; align-items: baseline; gap: 3px; }
+  .metric-val { font-size: 24px; font-weight: 700; letter-spacing: -0.7px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .metric-unit { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+
+  .mem-bar-track { width: 100%; height: 6px; border-radius: 999px; background: var(--track-bg); overflow: hidden; display: flex; gap: 1.5px; }
+  .mem-seg { height: 100%; transition: width 0.3s ease; }
+  .legend-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
+  .leg-cell { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--text-secondary); }
+  .leg-name { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .leg-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .leg-num { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  .ledger-rows { display: flex; flex-direction: column; gap: 3.5px; padding-top: 5px; border-top: 0.5px solid var(--divider); }
+  .ledger-row { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-secondary); }
+  .ledger-num { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  .action-strip {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 11px; border-radius: 11px;
+    background: var(--well-bg); border: 1px solid var(--well-border); gap: 8px;
+  }
+  .action-strip.warn { background: var(--tint-orange-bg); border-color: rgba(249, 115, 22, 0.25); }
+  .strip-text { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .action-strip.warn .strip-text { color: var(--text-primary); font-weight: 600; }
+  .primary-pill-btn {
+    appearance: none; border: none; background: var(--c-app); color: #fff;
+    font-size: 11px; font-weight: 600; padding: 3.5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+
+  .ns-segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 2.5px; border-radius: 9px; background: var(--seg-well-bg); gap: 2px; }
+  .ns-seg-item {
+    appearance: none; border: none; background: transparent; color: var(--text-secondary);
+    font-size: 11.5px; font-weight: 500; padding: 4px 8px; border-radius: 7px; cursor: default;
+  }
+  .ns-seg-item.active { background: var(--seg-knob-bg); color: var(--text-primary); font-weight: 600; box-shadow: var(--seg-knob-shadow); }
+
+  .list-platter { flex: 1; min-height: 0; background: transparent; display: flex; flex-direction: column; overflow: hidden; }
+  .ai-filter-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 2px 0 6px; border-bottom: 1px solid var(--divider); }
+  .ai-filter-btn {
+    appearance: none; border: none; background: transparent; color: var(--text-secondary);
+    font-size: 11px; font-weight: 500; padding: 4px 4px; border-radius: 7px; cursor: default;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .ai-filter-btn.active { background: var(--tint-green-bg); color: var(--tint-green-fg); font-weight: 600; }
+
+  .scroll-view { flex: 1; overflow-y: auto; padding: 2px 0; }
+  .row-item { display: flex; flex-direction: column; padding: 6px 6px; border-radius: 9px; transition: background 0.12s ease; }
+  .row-item.expandable { cursor: pointer; }
+  .row-item:hover { background: var(--row-hover); }
+  .row-main-line { display: flex; align-items: center; gap: 9px; width: 100%; }
+
+  .svg-app-icon {
+    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 12px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+  }
+  .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3.5px; }
+  .row-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row-title-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .row-title { font-size: 12.5px; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .expand-chevron { color: var(--text-tertiary); transition: transform 0.18s ease; flex-shrink: 0; }
+  .row-item.expanded .expand-chevron { transform: rotate(90deg); color: var(--text-secondary); }
+  .row-value { font-size: 12.5px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .unit-dim { font-size: 10.5px; font-weight: 500; color: var(--text-secondary); margin-left: 1.5px; }
+
+  .row-bar-line { display: flex; align-items: center; gap: 8px; min-height: 15px; }
+  .bar-track { flex: 1; height: 4px; border-radius: 99px; background: var(--track-bg); overflow: hidden; display: flex; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--c-app-grad); }
+  .row-caption { font-size: 10.5px; font-weight: 500; color: var(--text-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .hover-actions { display: none; align-items: center; gap: 4px; }
+  .row-item:hover .hover-actions { display: inline-flex; }
+  .row-item.has-hover-actions:hover .hide-on-hover { display: none; }
+
+  .subproc-drawer {
+    margin-top: 6px; margin-left: 37px; padding: 5px 8px; border-radius: 8px;
+    background: var(--seg-well-bg); display: flex; flex-direction: column; gap: 4px;
+  }
+  .subproc-line { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-secondary); gap: 8px; }
+  .hig-pill-btn {
+    appearance: none; border: 1px solid var(--well-border); background: var(--btn-bg); color: var(--text-primary);
+    font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 7px; cursor: pointer;
+  }
+  .hig-pill-btn:hover { background: var(--c-app); color: #fff; border-color: transparent; }
+
+  .cc-footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px 0; border-top: 1px solid var(--divider); font-size: 11px; color: var(--text-tertiary); }
+  .text-link-btn { appearance: none; border: 1px solid var(--well-border); background: var(--btn-bg); color: var(--text-primary); font-size: 11.5px; font-weight: 500; padding: 4px 12px; border-radius: 7px; cursor: pointer; }
+
+  /* Collapsible Notes Drawer */
+  .note-fab {
+    position: fixed; bottom: 18px; right: 22px; z-index: 120;
+    background: var(--studio-bar-bg); color: var(--studio-text);
+    border: 1px solid var(--studio-bar-border); backdrop-filter: blur(16px);
+    border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .note-drawer {
+    position: fixed; bottom: 58px; right: 22px; z-index: 120;
+    width: 310px; background: var(--studio-bar-bg); backdrop-filter: blur(20px);
+    border: 1px solid var(--studio-bar-border); border-radius: 14px; padding: 12px;
+    display: none; flex-direction: column; gap: 8px;
+  }
+  .note-drawer.open { display: flex; }
+  .note-drawer textarea {
+    width: 100%; height: 100px; border-radius: 8px; border: 1px solid var(--studio-bar-border);
+    background: rgba(128,128,128,0.08); color: var(--studio-text); padding: 8px; font-size: 12px;
+  }
+
+  /* [ANCHOR: FEATURE_CSS] — Add feature-specific prototype styles below */
+</style>
+</head>
+<body>
+
+<header class="proto-toolbar">
+  <div class="proto-brand">
+    <span class="proto-badge">STAGE-0 TEMPLATE</span>
+    <div>
+      <div class="proto-title">Headroom · 交互原型母版 (_template.html)</div>
+      <div class="proto-sub">Apple HIG NSPopover 透明毛玻璃基线 · 支持状态切换、子进程抽屉与双屏方案比选</div>
+    </div>
+  </div>
+  <div class="proto-controls">
+    <button class="p-btn active" id="state-warn-btn" onclick="setMockState('warn')">状态：发现膨胀待释放</button>
+    <button class="p-btn" id="state-clean-btn" onclick="setMockState('clean')">状态：100% 洁净态</button>
+    <button class="p-btn active" id="layout-dual-btn" onclick="setStageLayout('dual')">双屏并排 (Top 应用 + AI 专项)</button>
+    <button class="p-btn" id="layout-single-btn" onclick="setStageLayout('single')">单屏专注</button>
+    <button class="p-btn" onclick="toggleTheme()">切换深/浅色 macOS 壁纸</button>
+  </div>
+</header>
+
+<!-- [ANCHOR: TARGET_ZONE] — Main Popover Stage -->
+<main class="stage-wrap" id="stage-wrap"></main>
+
+<button class="note-fab" onclick="toggleNotes()">评审笔记 <span id="note-status">(自动保存)</span></button>
+<div class="note-drawer" id="note-drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--studio-text);">
+    <span>原型评审记录 (仅存本地浏览器)</span>
+    <button class="p-btn" style="padding:2px 8px;font-size:10px;" onclick="exportNotes()">导出</button>
+  </div>
+  <textarea id="note-area" placeholder="记录本次原型走查结论或待调整交互细节..." oninput="saveNotes()"></textarea>
+</div>
+
+<script>
+  // [ANCHOR: MOCK_DATA] — Sanitized generic mock dataset for stage-0 prototyping
+  const MOCK_TREES = [
+    {
+      root_pid: 35473,
+      name: "Microsoft Edge",
+      gradient: "linear-gradient(135deg, #0ea5e9, #10b981)",
+      label: "E",
+      footprint_mb: 7690,
+      rss_mb: 15800,
+      proc_count: 59,
+      top_children: [
+        { pid: 35508, role: "窗口 / 标签页视图渲染器 (Renderer)", mb: 514, reclaimable: false },
+        { pid: 35480, role: "GPU 纹理渲染进程 (可无感重建)", mb: 412, reclaimable: true },
+        { pid: 35524, role: "窗口 / 标签页视图渲染器 (Renderer)", mb: 388, reclaimable: false }
+      ]
+    },
+    {
+      root_pid: 73373,
+      name: "OpenAI Codex Desktop",
+      gradient: "linear-gradient(135deg, #10b981, #059669)",
+      label: "C",
+      footprint_mb: 2560,
+      rss_mb: 5500,
+      proc_count: 29,
+      workload_mb: 640,
+      actions: ["重置 GPU (351M)", "回收派生 (289M)"],
+      top_children: [
+        { pid: 73757, role: "窗口 / 标签页视图渲染器 (Renderer)", mb: 687, reclaimable: false },
+        { pid: 73771, role: "Codex 核心守护服务 (app-server)", mb: 435, reclaimable: false },
+        { pid: 73418, role: "GPU 纹理渲染进程 (可无感重建)", mb: 351, reclaimable: true }
+      ]
+    },
+    {
+      root_pid: 28264,
+      name: "BrowserOS neo",
+      gradient: "linear-gradient(135deg, #3b82f6, #6366f1)",
+      label: "B",
+      footprint_mb: 2280,
+      rss_mb: 5100,
+      proc_count: 18,
+      workload_mb: 0,
+      actions: [],
+      top_children: [
+        { pid: 28290, role: "App 主进程 (核心窗口)", mb: 620, reclaimable: false }
+      ]
+    },
+    {
+      root_pid: 85518,
+      name: "VS Code",
+      gradient: "linear-gradient(135deg, #0284c7, #38bdf8)",
+      label: "V",
+      footprint_mb: 1790,
+      rss_mb: 3100,
+      proc_count: 15,
+      workload_mb: 310,
+      actions: ["重置 GPU (253M)", "回收语言服务 (190M)"],
+      top_children: [
+        { pid: 85914, role: "窗口 / 标签页视图渲染器 (Renderer)", mb: 479, reclaimable: false },
+        { pid: 54551, role: "LSP 语言分析服务 (tsserver / Volar)", mb: 347, reclaimable: true }
+      ]
+    },
+    {
+      root_pid: 50207,
+      name: "Cursor IDE",
+      gradient: "linear-gradient(135deg, #475569, #1e293b)",
+      label: "C",
+      footprint_mb: 1420,
+      rss_mb: 2600,
+      proc_count: 14,
+      workload_mb: 180,
+      actions: ["回收预览 (180M)"],
+      top_children: []
+    }
+  ];
+
+  let mockState = "warn";   // "warn" | "clean"
+  let stageLayout = "dual"; // "dual" | "single"
+  let expandedSet = new Set([35473]);
+
+  // [ANCHOR: INTERACTION] — Prototype state & interaction handlers
+  function toggleExpand(pid) {
+    if (expandedSet.has(pid)) expandedSet.delete(pid);
+    else expandedSet.add(pid);
+    renderStage();
+  }
+
+  function setMockState(st) {
+    mockState = st;
+    document.getElementById("state-warn-btn").classList.toggle("active", st === "warn");
+    document.getElementById("state-clean-btn").classList.toggle("active", st === "clean");
+    renderStage();
+  }
+
+  function setStageLayout(mode) {
+    stageLayout = mode;
+    document.getElementById("layout-dual-btn").classList.toggle("active", mode === "dual");
+    document.getElementById("layout-single-btn").classList.toggle("active", mode === "single");
+    renderStage();
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    html.setAttribute("data-theme", html.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  }
+
+  function buildPopoverCard(tabType, captionText) {
+    const isWarn = mockState === "warn";
+    const fpGb = isWarn ? "31.54" : "29.88";
+    const savedGb = isWarn ? "8.96" : "10.62";
+
+    const bannerHtml = isWarn
+      ? `<section class="action-strip warn">
+           <div class="strip-text">
+             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--c-wired)" stroke-width="1.8"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11h.01" stroke-linecap="round"/></svg>
+             <span>发现 2 项可优化膨胀 (约 440 MB)</span>
+           </div>
+           <button class="primary-pill-btn" onclick="setMockState('clean')">一键释放</button>
+         </section>`
+      : `<section class="action-strip">
+           <div class="strip-text">
+             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--c-app)" stroke-width="1.8"><path d="M13.5 4.5 6.5 11.5 2.5 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+             <span>全机洁净 · 未发现双端口服务、残留测试或膨胀 MCP</span>
+           </div>
+         </section>`;
+
+    const maxFp = MOCK_TREES[0].footprint_mb;
+    const topAppsList = MOCK_TREES.map((t) => {
+      const gb = (t.footprint_mb / 1024).toFixed(2);
+      const rssGb = (t.rss_mb / 1024).toFixed(1);
+      const pct = Math.max(6, (t.footprint_mb / maxFp) * 100).toFixed(1);
+      const isExp = expandedSet.has(t.root_pid);
+      const drawer = isExp && t.top_children.length > 0
+        ? `<div class="subproc-drawer" onclick="event.stopPropagation()">` +
+          t.top_children.map((c) => `
+            <div class="subproc-line">
+              <span>PID ${c.pid} · ${c.role}</span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                <strong>${c.mb} MB</strong>
+                ${c.reclaimable ? '<button class="hig-pill-btn" onclick="setMockState(\'clean\')">回收</button>' : ''}
+              </span>
+            </div>
+          `).join("") + `</div>`
+        : "";
+      return `
+        <div class="row-item expandable ${isExp ? 'expanded' : ''}" onclick="toggleExpand(${t.root_pid})">
+          <div class="row-main-line">
+            <div class="svg-app-icon" style="background:${t.gradient}">${t.label}</div>
+            <div class="row-body">
+              <div class="row-header">
+                <div class="row-title-wrap">
+                  <span class="row-title">${t.name}</span>
+                  <svg class="expand-chevron" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <span class="row-value">${gb}<span class="unit-dim">GB</span></span>
+              </div>
+              <div class="row-bar-line">
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                <span class="row-caption">${t.proc_count} 进程 · RSS ${rssGb}G</span>
+              </div>
+            </div>
+          </div>
+          ${drawer}
+        </div>
+      `;
+    }).join("");
+
+    const aiHostsList = `
+      <div class="ai-filter-bar">
+        <button class="ai-filter-btn">汇总</button>
+        <button class="ai-filter-btn active">宿主 (4)</button>
+        <button class="ai-filter-btn">服务 (3)</button>
+        <button class="ai-filter-btn">MCP (5)</button>
+      </div>
+      <div class="scroll-view">
+        ${MOCK_TREES.slice(1).map((t) => {
+          const totalGb = (t.footprint_mb / 1024).toFixed(2);
+          const workMb = t.workload_mb || 0;
+          const coreGb = ((t.footprint_mb - workMb) / 1024).toFixed(2);
+          const corePct = Math.max(8, ((t.footprint_mb - workMb) / 3500) * 100).toFixed(1);
+          const workPct = Math.max(0, (workMb / 3500) * 100).toFixed(1);
+          const hasAct = (t.actions || []).length > 0;
+          const hoverBtns = hasAct
+            ? `<div class="hover-actions">` + t.actions.map((a) => `<button class="hig-pill-btn" onclick="setMockState('clean')">${a}</button>`).join("") + `</div>`
+            : "";
+          return `
+            <div class="row-item ${hasAct ? 'has-hover-actions' : ''}">
+              <div class="row-main-line">
+                <div class="svg-app-icon" style="background:${t.gradient}">${t.label}</div>
+                <div class="row-body">
+                  <div class="row-header">
+                    <span class="row-title">${t.name}</span>
+                    <span class="row-value">${totalGb}<span class="unit-dim">GB</span></span>
+                  </div>
+                  <div class="row-bar-line">
+                    <div class="bar-track">
+                      <div style="width:${corePct}%;background:var(--c-app);"></div>
+                      <div style="width:${workPct}%;background:var(--c-wired);"></div>
+                    </div>
+                    <span class="row-caption hide-on-hover">本体 ${coreGb}G · 派生 ${workMb}M</span>
+                    ${hoverBtns}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    return `
+      <div class="popover-column">
+        <div class="stage-label">${captionText}</div>
+        <div class="sim-menubar-pill">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-opacity="0.3" stroke-width="2.2"/>
+            <path d="M8 2.5A5.5 5.5 0 0 1 13.5 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="8" cy="8" r="1.8" fill="currentColor"/>
+          </svg>
+          <span>${Number(fpGb).toFixed(1)}G</span>
+        </div>
+        <div class="popover-beak"></div>
+        <div class="nspopover-frame">
+          <header class="cc-header">
+            <div class="cc-title-group">
+              <span class="status-led"></span>
+              <span class="cc-title">Headroom</span>
+              <span class="cc-subtitle">94% 余量</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="icon-btn" title="偏好设置 (外观与强调色)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3.2"/>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+                </svg>
+              </button>
+              <button class="icon-btn" title="立即极速扫描">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+                  <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2v2.8h-2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <section class="platter-grid">
+            <div class="platter">
+              <div class="platter-label"><span>进程真实占用</span><span class="platter-sub">面板 63.2 / 128G</span></div>
+              <div class="metric-hero"><span class="metric-val">${fpGb}</span><span class="metric-unit">GB</span></div>
+              <div class="mem-bar-track">
+                <div class="mem-seg" style="width:24.6%;background:var(--c-app);"></div>
+                <div class="mem-seg" style="width:19.6%;background:var(--c-pool);"></div>
+                <div class="mem-seg" style="width:6.4%;background:var(--c-wired);"></div>
+                <div class="mem-seg" style="width:25.8%;background:var(--c-cache);"></div>
+              </div>
+              <div class="legend-2x2">
+                <div class="leg-cell"><span class="leg-name"><i class="leg-dot" style="background:var(--c-app);"></i>实占</span><span class="leg-num">${fpGb}G</span></div>
+                <div class="leg-cell"><span class="leg-name"><i class="leg-dot" style="background:var(--c-pool);"></i>热备</span><span class="leg-num">25.1G</span></div>
+                <div class="leg-cell"><span class="leg-name"><i class="leg-dot" style="background:var(--c-wired);"></i>内核</span><span class="leg-num">8.2G</span></div>
+                <div class="leg-cell"><span class="leg-name"><i class="leg-dot" style="background:var(--c-cache);"></i>缓存</span><span class="leg-num">33.0G</span></div>
+              </div>
+            </div>
+
+            <div class="platter">
+              <div class="platter-label"><span>累计夺回余量</span><span class="platter-sub">10 规则守护</span></div>
+              <div class="metric-hero"><span class="metric-val" style="color:var(--tint-aqua-fg);">${savedGb}</span><span class="metric-unit" style="color:var(--tint-aqua-fg);">GB</span></div>
+              <div class="ledger-rows">
+                <div class="ledger-row"><span>清理冗余进程</span><span class="ledger-num">62 个</span></div>
+                <div class="ledger-row"><span>释放冲突端口</span><span class="ledger-num">8 个</span></div>
+                <div class="ledger-row"><span>fseventsd 监控</span><span class="ledger-num" style="color:var(--tint-green-fg);">20.4 MB</span></div>
+              </div>
+            </div>
+          </section>
+
+          ${bannerHtml}
+
+          <nav class="ns-segmented">
+            <button class="ns-seg-item ${tabType === 'top' ? 'active' : ''}">Top 应用 (12)</button>
+            <button class="ns-seg-item ${tabType === 'ai' ? 'active' : ''}">AI 专项 (7)</button>
+          </nav>
+
+          <main class="list-platter">
+            ${tabType === 'top' ? `<div class="scroll-view">${topAppsList}</div>` : aiHostsList}
+          </main>
+
+          <footer class="cc-footer">
+            <span>上次采样 10:48:21</span>
+            <span style="display:inline-flex;align-items:center;gap:8px;">
+              <span>v0.1.2</span>
+              <button class="text-link-btn">退出</button>
+            </span>
+          </footer>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStage() {
+    const wrap = document.getElementById("stage-wrap");
+    if (stageLayout === "single") {
+      wrap.innerHTML = buildPopoverCard("top", "专注视图 · Top 应用 (点击任意行展开 Top 子进程)");
+    } else {
+      wrap.innerHTML =
+        buildPopoverCard("top", "视图 A：Top 应用 (点击行展开子进程抽屉)") +
+        buildPopoverCard("ai", "视图 B：AI 专项 · 宿主拆解 (鼠标移入行显露操作按钮)");
+    }
+  }
+
+  const NOTE_KEY = "headroom_stage0_proto_notes_v1";
+  function toggleNotes() { document.getElementById("note-drawer").classList.toggle("open"); }
+  function saveNotes() {
+    try {
+      localStorage.setItem(NOTE_KEY, document.getElementById("note-area").value);
+      document.getElementById("note-status").textContent = "(已自动保存)";
+    } catch (e) {}
+  }
+  function exportNotes() {
+    const blob = new Blob([document.getElementById("note-area").value], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "headroom-prototype-notes.txt";
+    a.click();
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    try {
+      const saved = localStorage.getItem(NOTE_KEY);
+      if (saved) document.getElementById("note-area").value = saved;
+    } catch (e) {}
+    renderStage();
+  });
+</script>
+</body>
+</html>

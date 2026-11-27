@@ -11,7 +11,7 @@
 | 领域 | 唯一权威位置 | 核心职责 | 严禁跨界写入的内容 |
 | --- | --- | --- | --- |
 | **产品范围与安全红线** | [guidebook/PRD.md](guidebook/PRD.md) | 现行功能范围、四项闭合内存对账口径、10 条签名规则定义与五重安全回收红线 | 视觉色值细节、底层 Go/Python 代码片段 |
-| **设计与交互基线** | [guidebook/DESIGN.md](guidebook/DESIGN.md) | Apple macOS HIG `NSPopover` 透明毛玻璃配方、`#03 热带青柠` 色标、动态圆环状态栏图标与交互契约 | 接口协议、未经批准的实心不透明遮罩或 Emoji 杂音 |
+| **设计与交互基线** | [guidebook/DESIGN.md](guidebook/DESIGN.md) & [prototypes/_template.html](prototypes/_template.html) | Apple macOS HIG `NSPopover` 透明毛玻璃配方、`#03 热带青柠` 色标、阶段零交互原型母版 | 接口协议、未经批准的实心不透明遮罩或 Emoji 杂音 |
 | **技术架构与数据契约** | [guidebook/TECH.md](guidebook/TECH.md) | `libproc` 内核采样原理、`engine/` JSON 契约、`app/` MyGo 架构与自包含打包规则 | 擅自变更业务规则、单次测试流水 |
 | **机器可执行签名库与台账** | [engine/signatures.json](engine/signatures.json) & [engine/case-ledger.md](engine/case-ledger.md) | `SIG-001 ~ SIG-010` 规则检测器参数、宿主别名与脱敏案例台账 | 本机个人绝对路径、公司内部项目名或敏感凭据 |
 | **版本发布记录** | [guidebook/CHANGELOG.md](guidebook/CHANGELOG.md) | 各版本发布范围、Git Tag、Commit 哈希与 DMG 校验摘要 | 现行规则的唯一正文 |

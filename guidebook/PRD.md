@@ -1,6 +1,6 @@
 # Headroom 产品需求规格说明书（PRD）
 
-当前产品基线：**V0.1.0** · 形态：macOS 菜单栏原生内存守护应用（`Headroom.app`）+ AI Agent 可进化 Skill
+当前产品基线：**V0.1.2** · 形态：macOS 菜单栏原生内存守护应用（`Headroom.app`）+ AI Agent 可进化 Skill
 
 **职责与维护边界：** 本文唯一维护当前已生效的产品定位、核心用户旅程、四项闭合内存对账口径、10 条内存滥用签名规则、三档自适应巡检策略及五重安全回收红线。视觉与 MenuBar Popover 交互契约详见 [DESIGN.md](DESIGN.md)；内核采样引擎、CLI 契约与双框架（NSH / MyGo）架构实现详见 [TECH.md](TECH.md)。
 
@@ -23,7 +23,7 @@
 
 | 核心域 | 现行产品能力范围 |
 | --- | --- |
-| **macOS MenuBar 常驻与快速感知** | 常驻 macOS 右上角状态栏（支持无 Dock 图标模式 `LSUIElement`），实时展示当前进程实占内存（GB）与待回收冗余提示；点击状态栏图标在图标正下方弹出轻量控制面板，右键呼出快捷系统菜单。 |
+| **macOS MenuBar 常驻与快速感知** | 常驻 macOS 右上角状态栏（支持无 Dock 图标模式 `LSUIElement`），以动态圆环表达占用比例并配原生 `SF Pro` 等宽数字紧凑展示当前进程实占内存（如 `32.0G`）；点击状态栏图标在图标正下方弹出轻量控制面板，右键呼出快捷系统菜单。 |
 | **四项 100% 闭合内存对账** | 消除活动监视器 / OpenActivity 的“神秘差额”，将系统表观已用内存拆解为 **① 全机进程实占 (`Sum of Footprints`) + ② 内核锁定与压缩 (`Wired + Compressed`) + ③ 已释放零延迟热备池 (`MADV_FREE Reusable Pool`) = 面板表观已用**，并同步展示 **④ 磁盘缓存与纯空白页** 及 **`memory_pressure` 无压力宽裕度 (%)**。 |
 | **三档自适应检查策略** | 根据本机物理内存容量与实时 `memory_pressure` 自动切换 `RELAXED_PRECISION`（充裕精准）、`BALANCED_GOVERNANCE`（均衡治理）、`AGGRESSIVE_RESCUE`（高压施救）三档策略，动态调节闲置时长与 GPU 膨胀判定阈值。 |
 | **10 条实战签名检测引擎** | 内置 `SIG-001 ~ SIG-010` 签名库（同目录多端口重复服务、超时静默开发栈、多会话重复 MCP、Playwright 测试残留、`PPID=1` 野生孤儿与环境变量 Ghost 血缘溯源、Electron GPU 统一内存膨胀、IDE Webview 预览进程堆积、混合工作区误唤醒重型 LSP、已删除工作目录 `Deleted CWD` 僵尸进程、`fseventsd` 系统泄漏看门狗）。 |

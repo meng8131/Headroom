@@ -19,12 +19,32 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 )
 
 //go:embed web
 var embeddedWeb embed.FS
+
+//go:embed mygo.json
+var embeddedManifest []byte
+
+func resolveAppVersion() string {
+	var m struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(embeddedManifest, &m); err == nil {
+		v := strings.TrimSpace(m.Version)
+		if v != "" {
+			if strings.HasPrefix(strings.ToLower(v), "v") {
+				return "v" + v[1:]
+			}
+			return "v" + v
+		}
+	}
+	return "v0.1.2"
+}
 
 func resolveEngineScript() string {
 	if exe, err := os.Executable(); err == nil {
@@ -146,6 +166,111 @@ type reclaimResult struct {
 	TerminatedPIDs       []int   `json:"terminated_pids"`
 }
 
+const (
+	defaultAppearance  = "system"
+	defaultAccentColor = "#10B981"
+)
+
+type userSettings struct {
+	Appearance  string `json:"appearance"`
+	AccentColor string `json:"accent_color"`
+}
+
+type themeState struct {
+	Appearance    string `json:"appearance"`
+	EffectiveDark bool   `json:"effective_dark"`
+	AccentColor   string `json:"accent_color"`
+	AppVersion    string `json:"app_version"`
+}
+
+func defaultUserSettings() userSettings {
+	return userSettings{
+		Appearance:  defaultAppearance,
+		AccentColor: defaultAccentColor,
+	}
+}
+
+func isValidHexColor(s string) bool {
+	if len(s) != 7 || s[0] != '#' {
+		return false
+	}
+	for i := 1; i < 7; i++ {
+		c := s[i]
+		isDigit := c >= '0' && c <= '9'
+		isUpperHex := c >= 'A' && c <= 'F'
+		isLowerHex := c >= 'a' && c <= 'f'
+		if !isDigit && !isUpperHex && !isLowerHex {
+			return false
+		}
+	}
+	return true
+}
+
+func normalizeSettings(in userSettings) userSettings {
+	out := defaultUserSettings()
+	switch strings.ToLower(strings.TrimSpace(in.Appearance)) {
+	case "light", "dark", "system":
+		out.Appearance = strings.ToLower(strings.TrimSpace(in.Appearance))
+	}
+	hex := strings.ToUpper(strings.TrimSpace(in.AccentColor))
+	if !strings.HasPrefix(hex, "#") && len(hex) == 6 {
+		hex = "#" + hex
+	}
+	if isValidHexColor(hex) {
+		out.AccentColor = hex
+	}
+	return out
+}
+
+func defaultSettingsPath() string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return "settings.json"
+	}
+	return filepath.Join(home, ".mac-memory-guardian", "settings.json")
+}
+
+func loadSettingsFromPath(path string) userSettings {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return defaultUserSettings()
+	}
+	var parsed userSettings
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		return defaultUserSettings()
+	}
+	return normalizeSettings(parsed)
+}
+
+func saveSettingsToPath(path string, cfg userSettings) error {
+	norm := normalizeSettings(cfg)
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	payload, err := json.MarshalIndent(norm, "", "  ")
+	if err != nil {
+		return err
+	}
+	payload = append(payload, '\n')
+	tmpPath := path + ".tmp"
+	if err := os.WriteFile(tmpPath, payload, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, path)
+}
+
+func themeSourceForAppearance(appearance string) mygo.ThemeSource {
+	switch strings.ToLower(strings.TrimSpace(appearance)) {
+	case "light":
+		return mygo.ThemeLight
+	case "dark":
+		return mygo.ThemeDark
+	default:
+		return mygo.ThemeSystem
+	}
+}
+
 type aiDevService struct {
 	UnitPID     int      `json:"unit_pid"`
 	PIDs        []int    `json:"pids"`
@@ -223,6 +348,8 @@ type guardianReport struct {
 	FseventsdWatchdog       *fseventsdWatchdog    `json:"fseventsd_watchdog"`
 	ScanDurationMS          int                   `json:"scan_duration_ms"`
 	LibprocSampledCount     int                   `json:"libproc_sampled_count"`
+	SampledAt               string                `json:"sampled_at"`
+	AppVersion              string                `json:"app_version"`
 	TopTrees                []topTree             `json:"top_trees"`
 	Findings                []finding             `json:"findings"`
 	EcosystemMCPAudit       []mcpAudit            `json:"ecosystem_mcp_audit"`
@@ -258,16 +385,104 @@ func (g *GuardianService) ToggleMCP(toolName string, mcpName string, enable bool
 	return g.app.runEngineCommand("--fast", flag, spec, "--json")
 }
 
+func (g *GuardianService) GetSettings() (*themeState, error) {
+	return g.app.getThemeState(), nil
+}
+
+func (g *GuardianService) UpdateSettings(appearance string, accentColor string) (*themeState, error) {
+	return g.app.updateSettings(userSettings{
+		Appearance:  appearance,
+		AccentColor: accentColor,
+	})
+}
+
+func (g *GuardianService) ResetSettings() (*themeState, error) {
+	return g.app.updateSettings(defaultUserSettings())
+}
+
 func (g *GuardianService) Quit() {
 	mygo.App.Quit()
 }
 
 type guardianApp struct {
-	win       *mygo.Window
-	tray      *mygo.Tray
-	quitting  bool
-	iconMu    sync.Mutex
-	iconCache map[string]string
+	win          *mygo.Window
+	tray         *mygo.Tray
+	quitting     bool
+	appReady     bool
+	settingsMu   sync.Mutex
+	settings     userSettings
+	settingsPath string
+	iconMu       sync.Mutex
+	iconCache    map[string]string
+}
+
+func (s *guardianApp) initSettings() {
+	s.settingsMu.Lock()
+	if s.settingsPath == "" {
+		s.settingsPath = defaultSettingsPath()
+	}
+	cfg := loadSettingsFromPath(s.settingsPath)
+	s.settings = cfg
+	s.settingsMu.Unlock()
+	mygo.Theme.SetSource(themeSourceForAppearance(cfg.Appearance))
+}
+
+func (s *guardianApp) getThemeState() *themeState {
+	s.settingsMu.Lock()
+	cfg := normalizeSettings(s.settings)
+	ready := s.appReady
+	s.settingsMu.Unlock()
+
+	effDark := cfg.Appearance == "dark"
+	if ready && cfg.Appearance == "system" {
+		effDark = mygo.Theme.IsDark()
+	}
+	return &themeState{
+		Appearance:    cfg.Appearance,
+		EffectiveDark: effDark,
+		AccentColor:   cfg.AccentColor,
+		AppVersion:    resolveAppVersion(),
+	}
+}
+
+func (s *guardianApp) updateSettings(next userSettings) (*themeState, error) {
+	norm := normalizeSettings(next)
+	s.settingsMu.Lock()
+	if s.settingsPath == "" {
+		s.settingsPath = defaultSettingsPath()
+	}
+	path := s.settingsPath
+	s.settings = norm
+	ready := s.appReady
+	s.settingsMu.Unlock()
+
+	if err := saveSettingsToPath(path, norm); err != nil {
+		return nil, err
+	}
+	mygo.Theme.SetSource(themeSourceForAppearance(norm.Appearance))
+
+	effDark := norm.Appearance == "dark"
+	if ready && norm.Appearance == "system" {
+		effDark = mygo.Theme.IsDark()
+	}
+	return &themeState{
+		Appearance:    norm.Appearance,
+		EffectiveDark: effDark,
+		AccentColor:   norm.AccentColor,
+		AppVersion:    resolveAppVersion(),
+	}, nil
+}
+
+func (s *guardianApp) pushThemeToFrontend() {
+	if s.win == nil || s.win.Page() == nil {
+		return
+	}
+	st := s.getThemeState()
+	raw, err := json.Marshal(st)
+	if err != nil {
+		return
+	}
+	_, _ = s.win.Page().Eval(fmt.Sprintf("window.onNativeThemeUpdated && window.onNativeThemeUpdated(%s)", string(raw)))
 }
 
 func findPythonBin() string {
@@ -330,8 +545,14 @@ func (s *guardianApp) runEngineCommand(extraArgs ...string) (*guardianReport, er
 			parsed.AIEcosystemTelemetry.ActiveAIHosts[i].IconDataURL = s.resolveIconDataURL(bp)
 		}
 	}
+	parsed.SampledAt = time.Now().Format("15:04:05")
+	parsed.AppVersion = resolveAppVersion()
 	s.updateTrayFromReport(&parsed)
 	return &parsed, nil
+}
+
+func formatTrayTitle(footprintGB float64) string {
+	return fmt.Sprintf("%.1fG", math.Max(0, footprintGB))
 }
 
 func (s *guardianApp) updateTrayFromReport(r *guardianReport) {
@@ -341,18 +562,8 @@ func (s *guardianApp) updateTrayFromReport(r *guardianReport) {
 	totalRAM := math.Max(16.0, r.SystemMemory.TotalRamGB)
 	ratio := math.Min(0.95, math.Max(0.12, r.TotalProcessFootprintGB/totalRAM))
 	s.tray.SetIcon(trayGaugeIcon(ratio), true)
-
-	fp := fmt.Sprintf("%4.1fG", r.TotalProcessFootprintGB)
-	var rec float64
-	for _, f := range r.Findings {
-		rec += f.FootprintMB
-	}
-	title := strings.ReplaceAll(fp, " ", "\u2007")
-	if rec >= 100 {
-		title += fmt.Sprintf("·省%.1fG", rec/1024.0)
-	}
-	s.tray.SetTitle(" " + title)
-	s.tray.SetToolTip(fmt.Sprintf("Headroom — 累计已省 %.2f GB", r.LifetimeStats.LifetimeFootprintGB))
+	s.tray.SetTitle(formatTrayTitle(r.TotalProcessFootprintGB))
+	s.tray.SetToolTip(fmt.Sprintf("Headroom %s — 进程实占 %.2f GB (%.0f%%) · 累计已省 %.2f GB", resolveAppVersion(), r.TotalProcessFootprintGB, (r.TotalProcessFootprintGB/totalRAM)*100, r.LifetimeStats.LifetimeFootprintGB))
 }
 
 func (s *guardianApp) show() {
@@ -374,17 +585,21 @@ func (s *guardianApp) toggle() {
 }
 
 func (s *guardianApp) ready() {
+	s.settingsMu.Lock()
+	s.appReady = true
+	s.settingsMu.Unlock()
+
 	var err error
 	s.tray, err = mygo.NewTray(mygo.TrayOptions{
 		Icon:            trayGaugeIcon(0.28),
 		IconIsTemplate:  true,
-		MonospacedTitle: true,
+		MonospacedTitle: false,
 		ToolTip:         "Headroom — 点击打开或收起面板",
 	})
 	if err != nil {
 		log.Fatal("tray: ", err)
 	}
-	s.tray.SetTitle(" 28.6G")
+	s.tray.SetTitle("28.6G")
 
 	s.win = mygo.NewFlyout(mygo.FlyoutOptions{
 		Tray:      s.tray,
@@ -402,8 +617,19 @@ func (s *guardianApp) ready() {
 		}
 	})
 
+	mygo.Theme.OnUpdated(func() {
+		s.pushThemeToFrontend()
+	})
+
 	menu := mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "显示 / 隐藏 Headroom 面板", Click: func(*mygo.MenuItem, *mygo.Window) { s.toggle() }},
+		{Label: "偏好设置…", Click: func(*mygo.MenuItem, *mygo.Window) {
+			s.show()
+			if s.win != nil && s.win.Page() != nil {
+				_, _ = s.win.Page().Eval("window.openSettingsView && window.openSettingsView()")
+			}
+		}},
+		mygo.Separator(),
 		{Label: "立即极速扫描 (libproc)", Click: func(*mygo.MenuItem, *mygo.Window) {
 			if s.win != nil && s.win.Page() != nil {
 				_, _ = s.win.Page().Eval("triggerRefresh()")
@@ -494,6 +720,7 @@ func main() {
 	mygo.SetFrontend(subFS)
 
 	app := &guardianApp{}
+	app.initSettings()
 	mygo.Bind(&GuardianService{app: app})
 	mygo.App.SetName("Headroom")
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)

@@ -4,6 +4,23 @@
 
 ---
 
+## V0.1.2 (2026-11-27) — Appearance, Custom Accent Colors & Native MenuBar Polish
+
+- **发布标签与归档**：Git Tag `V0.1.2` · Release Asset `headroom-0.1.2-arm64.dmg` (`2.8 MB`, SHA256: `960682e9829ab4d81fdf0717c4bd212ab9e0802f93dab00d24fd6642031489e5`)
+- **核心交付范围**：
+  1. **独立「偏好设置」子视图：外观三态切换与自定义强调色 (`app/main.go`, `app/web/index.html`)**：
+     - 顶栏右侧与状态栏右键菜单新增「偏好设置」入口，在 `416 × 596 pt` 原生 `NSPopover` 内切换独立偏好子视图（支持一键恢复默认并附带实时四色闭合对账预览卡）；
+     - **外观（Appearance）**：支持 `跟随系统 / 浅色 / 深色` 三段切换，底层联动 `mygo.Theme.SetSource` 与 `mygo.Theme.OnUpdated` 实时同步 AppKit 原生 `NSPopover` 毛玻璃材质（含顶部箭头）与前端光学变量；
+     - **强调色（Accent Color）**：内置 7 枚精选预设（默认 `#10B981` 热带青柠绿、`#5E5CE6` 星云靛紫、`#3B82F6` 电光亮蓝、`#14B8A6` 深海翡翠青、`#F97316` 日落琥珀橙、`#EC4899` 极光玫粉、`#71717A` 钛金石墨灰）及 `+` 气泡内联全光谱色相条 / `#HEX` 输入框（防止调起系统色板窗口导致瞬态气泡失焦收起）；
+     - **四色对账条防撞色让位**：左卡「① 实占」随强调色联动，当色相接近青、橙或蓝分段时，对应邻近段自动让位为青柠绿以保持四段高辨识度；配置原子持久化至 `~/.mac-memory-guardian/settings.json`。
+  2. **MenuBar 状态栏瘦身与 macOS 原生细节打磨**：
+     - 状态栏读数切回 macOS 原生 `SF Pro` 等宽数字体（`monospacedDigitSystemFont`），精简为紧凑的 **`圆环 + 实占 GB`（如 `32.0G`）**，横向宽度缩减逾 55%；
+     - 一级与二级分段 Tab 统一采用原生桌面指针（`cursor: default`）；底栏左下角改为展示精确 **`上次采样 HH:MM:SS`** 时间戳，右下角新增内嵌自 `mygo.json` 单一事实源的 **`v0.1.2` 版本号** 并将按钮文案精简为 `退出`。
+  3. **阶段零交互原型体系 (`prototypes/`)**：
+     - 沉淀 `prototypes/_template.html` 母版规范与 `prototypes/appearance-accent-wireframe.html` 自包含交互线框对比稿。
+
+---
+
 ## V0.1.0 (2026-11-26) — Initial Public Release
 
 - **发布标签与归档**：Git Tag `V0.1.0` · Release Asset `headroom-0.1.0-arm64.dmg` (`2.83 MB`)

@@ -53,6 +53,7 @@ headroom/                            ← 仓库根 & 日常启动目录
 | 维度 | 实现方案与技术指标 |
 | --- | --- |
 | **窗口与状态栏机制** | `mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)` (`LSUIElement: true`) + `mygo.NewTray`（`trayGaugeIcon` 动态绘制 32×32 Retina 抗锯齿圆环进度图标）+ `mygo.NewFlyout({ Tray, Popover: true, Placement: PlacementBottom, Width: 416, Height: 596 })`（直接调用 AppKit 原生 `NSPopover`）。 |
-| **Go ↔ WebView 强类型 IPC** | `mygo.Bind(&GuardianService{})` 暴露 `Scan()`、`Reclaim(sigID)`、`ReclaimPIDs(pidsCSV)`、`ToggleMCP(tool, mcp, enable, killPIDs)`、`Quit()`；应用图标通过 `mygo.Shell.FileIcon(bundlePath, 64)` 提取并转为 Base64 内联返回。 |
+| **Go ↔ WebView 强类型 IPC** | `mygo.Bind(&GuardianService{})` 暴露 `Scan()`、`Reclaim(sigID)`、`ReclaimPIDs(pidsCSV)`、`ToggleMCP(tool, mcp, enable, killPIDs)`、`GetSettings()`、`UpdateSettings(appearance, accentColor)`、`ResetSettings()`、`Quit()`；应用图标通过 `mygo.Shell.FileIcon(bundlePath, 64)` 提取并转为 Base64 内联返回。 |
+| **主题与偏好持久化** | 外观模式（`system / light / dark`）与强调色（`#RRGGBB`）以原子重命名方式持久化于 `~/.mac-memory-guardian/settings.json`；启动时预加载并调用 `mygo.Theme.SetSource(...)` 同步原生 `NSPopover` 毛玻璃材质，监听 `mygo.Theme.OnUpdated` 实时推送系统深浅色切换事件。 |
 | **便携式自包含打包** | `app/mygo.json` 配置 `"resources": ["../engine"]`，`mygo build` 自动将 `engine/` 拷入 `Headroom.app/Contents/Resources/engine/`，`resolveEngineScript()` 基于 `os.Executable()` 相对路径动态定位。 |
 | **产物包体积与内存占用** | `.app` 体积 **`9.6 MB`** · `.dmg` 体积 **`2.83 MB`** · 运行时自身 Footprint 仅 **`~42 MB`**。 |

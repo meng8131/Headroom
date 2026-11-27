@@ -2,7 +2,7 @@
   "name": "Headroom",
   "slug": "headroom",
   "identifier": "io.github.meng8131.headroom",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "out": "../dist/mygo",
   "resources": [
     "../engine"

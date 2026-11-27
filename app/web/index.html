@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Headroom</title>
 <style>
-  :root {
-    color-scheme: light dark;
+  :root,
+  html[data-effective-theme="light"] {
+    color-scheme: light;
     /* Reference-Matched Optical Recipe:
        1. Root body is 100% transparent so AppKit NSPopover vibrancy shines directly through
        2. Top hero cards use a subtle inset translucent well (never milky gray fog)
@@ -14,6 +15,7 @@
     --well-bg: rgba(255, 255, 255, 0.52);
     --well-border: rgba(0, 0, 0, 0.08);
     --well-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 8px rgba(0, 0, 0, 0.03);
+    --settings-card-bg: rgba(255, 255, 255, 0.62);
     --row-hover: rgba(0, 0, 0, 0.055);
     --seg-well-bg: rgba(0, 0, 0, 0.065);
     --seg-knob-bg: rgba(255, 255, 255, 0.88);
@@ -27,28 +29,34 @@
     --btn-bg: rgba(0, 0, 0, 0.065);
     --btn-hover: rgba(0, 0, 0, 0.12);
 
-    /* #03 Tropical Lime Data Accents */
+    /* #03 Tropical Lime Data Accents (Overridden dynamically by Accent Color engine) */
     --c-app: #10b981;
     --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
     --c-pool: #06b6d4;
     --c-wired: #f97316;
     --c-cache: #3b82f6;
+    --c-bar-pool: #06b6d4;
+    --c-bar-wired: #f97316;
+    --c-bar-cache: #3b82f6;
 
+    --accent-glow: rgba(16, 185, 129, 0.55);
+    --accent-on-solid: #ffffff;
     --tint-green-bg: rgba(16, 185, 129, 0.15);
     --tint-green-fg: #059669;
+    --status-healthy-bg: rgba(16, 185, 129, 0.15);
+    --status-healthy-fg: #059669;
     --tint-aqua-fg: #0891b2;
     --tint-orange-bg: rgba(249, 115, 22, 0.15);
     --tint-orange-fg: #ea580c;
   }
 
   @media (prefers-color-scheme: dark) {
-    :root {
-      /* Exact match to reference screenshot:
-         Dark translucent inset well rgba(0,0,0,0.22) + crisp 1px rgba(255,255,255,0.10) rim
-         over native NSPopover vibrancy — zero milky white fog! */
+    html:not([data-effective-theme="light"]) {
+      color-scheme: dark;
       --well-bg: rgba(0, 0, 0, 0.22);
       --well-border: rgba(255, 255, 255, 0.10);
       --well-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+      --settings-card-bg: rgba(16, 18, 24, 0.42);
       --row-hover: rgba(255, 255, 255, 0.07);
       --seg-well-bg: rgba(0, 0, 0, 0.22);
       --seg-knob-bg: rgba(255, 255, 255, 0.16);
@@ -62,18 +70,59 @@
       --btn-bg: rgba(255, 255, 255, 0.10);
       --btn-hover: rgba(255, 255, 255, 0.18);
 
-      --c-app: #10b981;
-      --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
       --c-pool: #22d3ee;
       --c-wired: #fb923c;
       --c-cache: #60a5fa;
+      --c-bar-pool: #22d3ee;
+      --c-bar-wired: #fb923c;
+      --c-bar-cache: #60a5fa;
 
       --tint-green-bg: rgba(16, 185, 129, 0.20);
       --tint-green-fg: #34d399;
+      --status-healthy-bg: rgba(16, 185, 129, 0.20);
+      --status-healthy-fg: #34d399;
       --tint-aqua-fg: #22d3ee;
       --tint-orange-bg: rgba(249, 115, 22, 0.20);
       --tint-orange-fg: #fb923c;
     }
+  }
+
+  html[data-effective-theme="dark"] {
+    color-scheme: dark;
+    /* Exact match to reference screenshot:
+       Dark translucent inset well rgba(0,0,0,0.22) + crisp 1px rgba(255,255,255,0.10) rim
+       over native NSPopover vibrancy — zero milky white fog! */
+    --well-bg: rgba(0, 0, 0, 0.22);
+    --well-border: rgba(255, 255, 255, 0.10);
+    --well-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+    --settings-card-bg: rgba(16, 18, 24, 0.42);
+    --row-hover: rgba(255, 255, 255, 0.07);
+    --seg-well-bg: rgba(0, 0, 0, 0.22);
+    --seg-knob-bg: rgba(255, 255, 255, 0.16);
+    --seg-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+
+    --text-primary: rgba(255, 255, 255, 0.95);
+    --text-secondary: rgba(255, 255, 255, 0.68);
+    --text-tertiary: rgba(255, 255, 255, 0.50);
+    --track-bg: rgba(255, 255, 255, 0.12);
+    --divider: rgba(255, 255, 255, 0.08);
+    --btn-bg: rgba(255, 255, 255, 0.10);
+    --btn-hover: rgba(255, 255, 255, 0.18);
+
+    --c-pool: #22d3ee;
+    --c-wired: #fb923c;
+    --c-cache: #60a5fa;
+    --c-bar-pool: #22d3ee;
+    --c-bar-wired: #fb923c;
+    --c-bar-cache: #60a5fa;
+
+    --tint-green-bg: rgba(16, 185, 129, 0.20);
+    --tint-green-fg: #34d399;
+    --status-healthy-bg: rgba(16, 185, 129, 0.20);
+    --status-healthy-fg: #34d399;
+    --tint-aqua-fg: #22d3ee;
+    --tint-orange-bg: rgba(249, 115, 22, 0.20);
+    --tint-orange-fg: #fb923c;
   }
 
   * {
@@ -104,6 +153,14 @@
     gap: 10px;
   }
 
+  .view-pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 10px;
+  }
+
   /* 1. Apple Control Center Minimal Header (No heavy box/pill chrome) */
   .cc-header {
     display: flex;
@@ -116,12 +173,18 @@
     align-items: center;
     gap: 7px;
   }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .status-led {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--c-app);
-    box-shadow: 0 0 6px rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 6px var(--accent-glow);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
   }
   .cc-title {
     font-size: 13px;
@@ -315,14 +378,14 @@
     appearance: none;
     border: none;
     background: var(--c-app);
-    color: #fff;
+    color: var(--accent-on-solid);
     font-size: 11px;
     font-weight: 600;
     padding: 3.5px 10px;
     border-radius: 999px;
     cursor: pointer;
     white-space: nowrap;
-    transition: opacity 0.14s, transform 0.12s;
+    transition: opacity 0.14s, transform 0.12s, background 0.2s;
   }
   .primary-pill-btn:hover { opacity: 0.92; }
   .primary-pill-btn:active { transform: scale(0.96); }
@@ -346,7 +409,7 @@
     font-weight: 500;
     padding: 4px 8px;
     border-radius: 7px;
-    cursor: pointer;
+    cursor: default;
     transition: all 0.14s ease;
   }
   .ns-seg-item.active {
@@ -384,7 +447,7 @@
     font-weight: 500;
     padding: 4px 4px;
     border-radius: 7px;
-    cursor: pointer;
+    cursor: default;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -605,7 +668,7 @@
   }
   .hig-pill-btn:hover {
     background: var(--c-app);
-    color: #fff;
+    color: var(--accent-on-solid);
     border-color: transparent;
   }
   .hig-pill-btn.destructive:hover {
@@ -615,7 +678,7 @@
   }
   .hig-pill-btn:disabled {
     opacity: 0.45;
-    cursor: wait;
+    cursor: default;
   }
 
   .tag-badge {
@@ -629,6 +692,7 @@
     color: var(--text-secondary);
   }
   .tag-badge.green { background: var(--tint-green-bg); color: var(--tint-green-fg); }
+  .tag-badge.healthy { background: var(--status-healthy-bg); color: var(--status-healthy-fg); }
   .tag-badge.orange { background: var(--tint-orange-bg); color: var(--tint-orange-fg); }
 
   /* AI Summary Cards (Clean macOS Settings Group Rows) */
@@ -705,6 +769,18 @@
     border-top: 1px solid var(--divider);
     font-size: 11px;
     color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+  .footer-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .footer-version {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
   }
   .text-link-btn {
     appearance: none;
@@ -720,145 +796,867 @@
   .text-link-btn:hover {
     background: var(--btn-hover);
   }
+
+  /* 7. Dedicated Preferences Subview (Variant B: In-Popover Settings View) */
+  .subview-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 2px 2px 2px;
+  }
+  .back-btn {
+    justify-self: start;
+    appearance: none;
+    border: none;
+    background: var(--btn-bg);
+    color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px 4px 7px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: background 0.14s;
+  }
+  .back-btn:hover {
+    background: var(--btn-hover);
+  }
+  .subview-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.15px;
+  }
+  .subview-right {
+    justify-self: end;
+  }
+
+  .settings-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+  .settings-section-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    padding: 2px 4px 0;
+    letter-spacing: 0.2px;
+  }
+
+  .pref-card {
+    background: var(--settings-card-bg);
+    border: 1px solid var(--well-border);
+    box-shadow: var(--well-shadow);
+    border-radius: 13px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .pref-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .pref-row + .pref-row {
+    border-top: 1px solid var(--divider);
+  }
+  .pref-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .theme-seg {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--seg-well-bg);
+    border: 0.5px solid var(--well-border);
+    gap: 2px;
+  }
+  .theme-seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3.5px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+  .theme-seg-btn:hover {
+    color: var(--text-primary);
+  }
+  .theme-seg-btn.active {
+    background: var(--seg-knob-bg);
+    color: var(--text-primary);
+    font-weight: 600;
+    box-shadow: var(--seg-knob-shadow);
+  }
+
+  .swatch-group {
+    display: flex;
+    align-items: center;
+    gap: 6.5px;
+    flex-wrap: nowrap;
+  }
+  .swatch-dot {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+    flex-shrink: 0;
+  }
+  .swatch-dot:hover {
+    transform: scale(1.1);
+  }
+  .swatch-dot.active {
+    box-shadow: 0 0 0 2px var(--settings-card-bg), 0 0 0 3.8px var(--swatch-color);
+    transform: scale(0.92);
+  }
+
+  .swatch-plus {
+    appearance: none;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    border: 1px solid var(--well-border);
+    background: var(--btn-bg);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    transition: all 0.14s ease;
+    flex-shrink: 0;
+  }
+  .swatch-plus:hover,
+  .swatch-plus.open {
+    background: var(--btn-hover);
+    color: var(--text-primary);
+  }
+  .swatch-plus.active {
+    box-shadow: 0 0 0 2px var(--settings-card-bg), 0 0 0 3.8px var(--c-app);
+    background: var(--c-app);
+    color: var(--accent-on-solid);
+    border-color: transparent;
+  }
+
+  .custom-color-tray {
+    border-top: 1px solid var(--divider);
+    padding: 9px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(128, 128, 128, 0.04);
+  }
+  .hue-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg,
+      #ef4444 0%, #f97316 14%, #eab308 28%,
+      #22c55e 42%, #06b6d4 58%, #3b82f6 74%,
+      #8b5cf6 87%, #ec4899 100%);
+    outline: none;
+    cursor: pointer;
+  }
+  .hue-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--c-app);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+  .hex-input-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+  }
+  .hex-field-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hex-preview-chip {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--c-app);
+    border: 1px solid var(--well-border);
+  }
+  .hex-input {
+    width: 78px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--well-border);
+    background: var(--seg-well-bg);
+    color: var(--text-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .preview-platter {
+    gap: 9px;
+  }
+  .harmonizer-note {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    padding-top: 6px;
+    border-top: 0.5px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
 </style>
 </head>
 <body>
   <div class="popover-shell">
-    <!-- 1. Control Center Minimal Header -->
-    <header class="cc-header">
-      <div class="cc-title-group">
-        <span class="status-led"></span>
-        <span class="cc-title">Headroom</span>
-        <span class="cc-subtitle" id="headroom-sub">93% 余量</span>
-      </div>
-      <button class="icon-btn" id="refresh-btn" title="立即极速扫描 (libproc)" onclick="triggerRefresh()">
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-          <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2v2.8h-2.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-    </header>
+    <!-- ==================== MAIN DASHBOARD VIEW ==================== -->
+    <div class="view-pane" id="dashboard-view">
+      <!-- 1. Control Center Minimal Header -->
+      <header class="cc-header">
+        <div class="cc-title-group">
+          <span class="status-led"></span>
+          <span class="cc-title">Headroom</span>
+          <span class="cc-subtitle" id="headroom-sub">93% 余量</span>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="settings-btn" title="偏好设置 (外观与强调色)" onclick="openSettingsView()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3.2"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="refresh-btn" title="立即极速扫描 (libproc)" onclick="triggerRefresh()">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2v2.8h-2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </header>
 
-    <!-- 2. Dual Translucent Platters -->
-    <section class="platter-grid">
-      <!-- Left Platter: Live Footprint & 4-Color Bar -->
-      <div class="platter">
-        <div class="platter-label">
-          <span>进程真实占用</span>
-          <span class="platter-sub" id="reported-sub">面板 63.2 / 128G</span>
-        </div>
-        <div class="metric-hero">
-          <span class="metric-val" id="fp-number">29.88</span>
-          <span class="metric-unit">GB</span>
-        </div>
-        <div class="mem-bar-track">
-          <div class="mem-seg" id="seg-app" style="width: 23.3%; background: var(--c-app);"></div>
-          <div class="mem-seg" id="seg-pool" style="width: 19.6%; background: var(--c-pool);"></div>
-          <div class="mem-seg" id="seg-wired" style="width: 6.4%; background: var(--c-wired);"></div>
-          <div class="mem-seg" id="seg-cache" style="width: 25.8%; background: var(--c-cache);"></div>
-        </div>
-        <div class="legend-2x2">
-          <div class="leg-cell">
-            <span class="leg-name"><i class="leg-dot" style="background: var(--c-app);"></i>实占</span>
-            <span class="leg-num" id="leg-app">29.9G</span>
+      <!-- 2. Dual Translucent Platters -->
+      <section class="platter-grid">
+        <!-- Left Platter: Live Footprint & 4-Color Bar -->
+        <div class="platter">
+          <div class="platter-label">
+            <span>进程真实占用</span>
+            <span class="platter-sub" id="reported-sub">面板 63.2 / 128G</span>
           </div>
-          <div class="leg-cell">
-            <span class="leg-name"><i class="leg-dot" style="background: var(--c-pool);"></i>热备</span>
-            <span class="leg-num" id="leg-pool">25.1G</span>
+          <div class="metric-hero">
+            <span class="metric-val" id="fp-number">29.88</span>
+            <span class="metric-unit">GB</span>
           </div>
-          <div class="leg-cell">
-            <span class="leg-name"><i class="leg-dot" style="background: var(--c-wired);"></i>内核</span>
-            <span class="leg-num" id="leg-wired">8.2G</span>
+          <div class="mem-bar-track">
+            <div class="mem-seg" id="seg-app" style="width: 23.3%; background: var(--c-app);"></div>
+            <div class="mem-seg" id="seg-pool" style="width: 19.6%; background: var(--c-bar-pool);"></div>
+            <div class="mem-seg" id="seg-wired" style="width: 6.4%; background: var(--c-bar-wired);"></div>
+            <div class="mem-seg" id="seg-cache" style="width: 25.8%; background: var(--c-bar-cache);"></div>
           </div>
-          <div class="leg-cell">
-            <span class="leg-name"><i class="leg-dot" style="background: var(--c-cache);"></i>缓存</span>
-            <span class="leg-num" id="leg-cache">33.0G</span>
+          <div class="legend-2x2">
+            <div class="leg-cell">
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-app);"></i>实占</span>
+              <span class="leg-num" id="leg-app">29.9G</span>
+            </div>
+            <div class="leg-cell">
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-pool);"></i>热备</span>
+              <span class="leg-num" id="leg-pool">25.1G</span>
+            </div>
+            <div class="leg-cell">
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-wired);"></i>内核</span>
+              <span class="leg-num" id="leg-wired">8.2G</span>
+            </div>
+            <div class="leg-cell">
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-cache);"></i>缓存</span>
+              <span class="leg-num" id="leg-cache">33.0G</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Right Platter: Lifetime Savings -->
-      <div class="platter">
-        <div class="platter-label">
-          <span>累计夺回余量</span>
-          <span class="platter-sub" id="sig-sub">10 规则守护</span>
-        </div>
-        <div class="metric-hero">
-          <span class="metric-val" style="color: var(--tint-aqua-fg);" id="saved-number">8.96</span>
-          <span class="metric-unit" style="color: var(--tint-aqua-fg);">GB</span>
-        </div>
-        <div class="ledger-rows">
-          <div class="ledger-row">
-            <span>清理冗余进程</span>
-            <span class="ledger-num" id="stat-procs">62 个</span>
+        <!-- Right Platter: Lifetime Savings -->
+        <div class="platter">
+          <div class="platter-label">
+            <span>累计夺回余量</span>
+            <span class="platter-sub" id="sig-sub">10 规则守护</span>
           </div>
-          <div class="ledger-row">
-            <span>释放冲突端口</span>
-            <span class="ledger-num" id="stat-ports">8 个</span>
+          <div class="metric-hero">
+            <span class="metric-val" style="color: var(--tint-aqua-fg);" id="saved-number">8.96</span>
+            <span class="metric-unit" style="color: var(--tint-aqua-fg);">GB</span>
           </div>
-          <div class="ledger-row">
-            <span>fseventsd 监控</span>
-            <span class="ledger-num" style="color: var(--tint-green-fg);" id="stat-fs">20.4 MB</span>
+          <div class="ledger-rows">
+            <div class="ledger-row">
+              <span>清理冗余进程</span>
+              <span class="ledger-num" id="stat-procs">62 个</span>
+            </div>
+            <div class="ledger-row">
+              <span>释放冲突端口</span>
+              <span class="ledger-num" id="stat-ports">8 个</span>
+            </div>
+            <div class="ledger-row">
+              <span>fseventsd 监控</span>
+              <span class="ledger-num" style="color: var(--status-healthy-fg);" id="stat-fs">20.4 MB</span>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 3. Contextual Status / Action Strip -->
-    <section class="action-strip" id="status-banner">
-      <div class="strip-text">
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--c-app)" stroke-width="1.8">
-          <path d="M13.5 4.5 6.5 11.5 2.5 7.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span id="status-text">全机洁净 · 未发现双端口冲突、残留测试或膨胀 MCP</span>
-      </div>
-      <div id="status-right"></div>
-    </section>
+      <!-- 3. Contextual Status / Action Strip -->
+      <section class="action-strip" id="status-banner">
+        <div class="strip-text">
+          <span id="status-icon" style="display:inline-flex;align-items:center;">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--c-app)" stroke-width="1.8">
+              <path d="M13.5 4.5 6.5 11.5 2.5 7.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span id="status-text">全机洁净 · 未发现双端口冲突、残留测试或膨胀 MCP</span>
+        </div>
+        <div id="status-right"></div>
+      </section>
 
-    <!-- 4. Native macOS NSSegmentedControl -->
-    <nav class="ns-segmented">
-      <button class="ns-seg-item active" id="tab-btn-0" onclick="switchTab(0)">Top 应用</button>
-      <button class="ns-seg-item" id="tab-btn-1" onclick="switchTab(1)">AI 专项</button>
-    </nav>
+      <!-- 4. Native macOS NSSegmentedControl -->
+      <nav class="ns-segmented">
+        <button class="ns-seg-item active" id="tab-btn-0" onclick="switchTab(0)">Top 应用</button>
+        <button class="ns-seg-item" id="tab-btn-1" onclick="switchTab(1)">AI 专项</button>
+      </nav>
 
-    <!-- 5. Main List Platter -->
-    <main class="list-platter">
-      <!-- Clean SF-Symbol Subbar (No Emoji) -->
-      <div class="ai-filter-bar" id="ai-subnav" style="display: none;">
-        <button class="ai-filter-btn active" id="ai-sub-0" onclick="switchAICategory('summary')">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
-          <span>汇总</span>
+      <!-- 5. Main List Platter -->
+      <main class="list-platter">
+        <!-- Clean SF-Symbol Subbar (No Emoji) -->
+        <div class="ai-filter-bar" id="ai-subnav" style="display: none;">
+          <button class="ai-filter-btn active" id="ai-sub-0" onclick="switchAICategory('summary')">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+            <span>汇总</span>
+          </button>
+          <button class="ai-filter-btn" id="ai-sub-1" onclick="switchAICategory('hosts')">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>
+            <span id="sub-lbl-hosts">宿主</span>
+          </button>
+          <button class="ai-filter-btn" id="ai-sub-2" onclick="switchAICategory('services')">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 1.5 3.5 9H8l-1 5.5 5.5-7.5H8l1-5.5Z" stroke-linejoin="round"/></svg>
+            <span id="sub-lbl-services">服务</span>
+          </button>
+          <button class="ai-filter-btn" id="ai-sub-3" onclick="switchAICategory('mcp')">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v3M10 3v3M4 6h8v3a4 4 0 0 1-8 0V6ZM8 13v2" stroke-linecap="round"/></svg>
+            <span id="sub-lbl-mcp">MCP</span>
+          </button>
+        </div>
+        <div class="scroll-view" id="list-container"></div>
+      </main>
+    </div>
+
+    <!-- ==================== DEDICATED SETTINGS SUBVIEW ==================== -->
+    <div class="view-pane" id="settings-view" style="display: none;">
+      <header class="subview-header">
+        <button class="back-btn" onclick="closeSettingsView()">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 3.5 5.5 8 10 12.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>返回看板</span>
         </button>
-        <button class="ai-filter-btn" id="ai-sub-1" onclick="switchAICategory('hosts')">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>
-          <span id="sub-lbl-hosts">宿主</span>
-        </button>
-        <button class="ai-filter-btn" id="ai-sub-2" onclick="switchAICategory('services')">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 1.5 3.5 9H8l-1 5.5 5.5-7.5H8l1-5.5Z" stroke-linejoin="round"/></svg>
-          <span id="sub-lbl-services">服务</span>
-        </button>
-        <button class="ai-filter-btn" id="ai-sub-3" onclick="switchAICategory('mcp')">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v3M10 3v3M4 6h8v3a4 4 0 0 1-8 0V6ZM8 13v2" stroke-linecap="round"/></svg>
-          <span id="sub-lbl-mcp">MCP</span>
-        </button>
+        <span class="subview-title">偏好设置</span>
+        <div class="subview-right">
+          <button class="hig-pill-btn" id="reset-theme-btn" onclick="resetThemeSettings()">恢复默认</button>
+        </div>
+      </header>
+
+      <div class="settings-scroll">
+        <div class="settings-section-lbl">个性化与主题</div>
+        <section class="pref-card">
+          <div class="pref-row">
+            <span class="pref-label">外观</span>
+            <div class="theme-seg">
+              <button class="theme-seg-btn active" id="app-mode-system" onclick="selectAppearance('system')">跟随系统</button>
+              <button class="theme-seg-btn" id="app-mode-light" onclick="selectAppearance('light')">浅色</button>
+              <button class="theme-seg-btn" id="app-mode-dark" onclick="selectAppearance('dark')">深色</button>
+            </div>
+          </div>
+          <div class="pref-row">
+            <span class="pref-label">强调色</span>
+            <div class="swatch-group" id="swatch-group"></div>
+          </div>
+          <div class="custom-color-tray" id="custom-color-tray" style="display: none;">
+            <input type="range" min="0" max="359" value="160" class="hue-slider" id="custom-hue-slider"
+              oninput="previewHueSlide(this.value)" onchange="commitHueSlide(this.value)" />
+            <div class="hex-input-row">
+              <span>自定义色值（回车或失焦保存）</span>
+              <div class="hex-field-wrap">
+                <span class="hex-preview-chip"></span>
+                <input type="text" class="hex-input" id="custom-hex-input" value="#10B981" maxlength="7"
+                  oninput="previewHexInput(this.value)" onchange="commitHexInput(this.value)" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="settings-section-lbl">实时效果预览</div>
+        <section class="platter preview-platter">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="cc-title-group">
+              <span class="status-led"></span>
+              <span style="font-size:12px;font-weight:600;color:var(--text-primary);">四色闭合内存对账 &amp; 应用占比</span>
+            </div>
+            <button class="primary-pill-btn" type="button" onclick="closeSettingsView()">完成预览</button>
+          </div>
+          <div class="mem-bar-track">
+            <div class="mem-seg" id="prev-seg-app" style="width: 24%; background: var(--c-app);"></div>
+            <div class="mem-seg" id="prev-seg-pool" style="width: 20%; background: var(--c-bar-pool);"></div>
+            <div class="mem-seg" id="prev-seg-wired" style="width: 7%; background: var(--c-bar-wired);"></div>
+            <div class="mem-seg" id="prev-seg-cache" style="width: 25%; background: var(--c-bar-cache);"></div>
+          </div>
+          <div class="legend-2x2">
+            <div class="leg-cell">
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-app);"></i>实占</span>
+              <span class="leg-num" id="prev-leg-app">29.9G</span>
+            </div>
+            <div class="leg-cell">
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-pool);"></i>热备</span>
+              <span class="leg-num" id="prev-leg-pool">25.1G</span>
+            </div>
+            <div class="leg-cell">
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-wired);"></i>内核</span>
+              <span class="leg-num" id="prev-leg-wired">8.2G</span>
+            </div>
+            <div class="leg-cell">
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-cache);"></i>缓存</span>
+              <span class="leg-num" id="prev-leg-cache">33.0G</span>
+            </div>
+          </div>
+          <div class="row-bar-line" style="padding-top:2px;">
+            <div class="bar-track">
+              <div class="bar-fill" style="width: 68%;"></div>
+            </div>
+            <span class="row-caption" id="prev-accent-label">#10B981 · 热带青柠绿</span>
+          </div>
+          <div class="harmonizer-note">
+            <span id="harmonizer-status">四色对账条：标准原色（无邻近撞色）</span>
+          </div>
+        </section>
       </div>
-      <div class="scroll-view" id="list-container"></div>
-    </main>
+    </div>
 
     <!-- 6. Minimal Popover Footer -->
     <footer class="cc-footer">
-      <span id="footer-meta">macOS MenuBar 守护中</span>
-      <button class="text-link-btn" onclick="quitApp()">退出 Headroom</button>
+      <span id="footer-meta">上次采样 --:--:--</span>
+      <div class="footer-right">
+        <span class="footer-version" id="app-version">v0.1.2</span>
+        <button class="text-link-btn" onclick="quitApp()">退出</button>
+      </div>
     </footer>
   </div>
 
 <script>
   let currentTab = 0;
   let currentAICategory = "summary";
+  let currentMainView = "dashboard"; // "dashboard" | "settings"
   let latestReport = null;
   let feedbackToast = "";
   let expandedPids = new Set();
   let lastFpVal = null;
   let lastSavedVal = null;
+  let lastSampleTime = "";
+
+  function formatNowHMS() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function updateVersionLabel(ver) {
+    if (!ver) return;
+    const el = document.getElementById("app-version");
+    if (el) el.textContent = ver;
+  }
+
+  const ACCENT_PRESETS = [
+    { id: "lime",     hex: "#10B981", gradEnd: "#84CC16", name: "热带青柠绿 (默认)" },
+    { id: "indigo",   hex: "#5E5CE6", gradEnd: "#818CF8", name: "星云靛紫" },
+    { id: "blue",     hex: "#3B82F6", gradEnd: "#60A5FA", name: "电光亮蓝" },
+    { id: "teal",     hex: "#14B8A6", gradEnd: "#2DD4BF", name: "深海翡翠青" },
+    { id: "orange",   hex: "#F97316", gradEnd: "#FB923C", name: "日落琥珀橙" },
+    { id: "pink",     hex: "#EC4899", gradEnd: "#F472B6", name: "极光玫粉" },
+    { id: "graphite", hex: "#71717A", gradEnd: "#A1A1AA", name: "钛金石墨灰" }
+  ];
+
+  let themePrefs = {
+    appearance: "system",
+    effectiveDark: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches,
+    accentColor: "#10B981"
+  };
+  let customPickerOpen = false;
+  let customHue = 160;
+  const LOCAL_FALLBACK_KEY = "headroom_theme_prefs_v1";
+
+  function hexToRgb(hex) {
+    const clean = (hex || "#10B981").replace("#", "");
+    const full = clean.length === 3
+      ? clean.split("").map((c) => c + c).join("")
+      : clean.padEnd(6, "0").slice(0, 6);
+    const num = parseInt(full, 16);
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case r: h = ((g - b) / d + (g < b ? 6 : 0)); break;
+        case g: h = ((b - r) / d + 2); break;
+        case b: h = ((r - g) / d + 4); break;
+      }
+      h *= 60;
+    }
+    return { h, s: s * 100, l: l * 100 };
+  }
+
+  function hslToHex(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    s = Math.max(0, Math.min(100, s)) / 100;
+    l = Math.max(0, Math.min(100, l)) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+  }
+
+  function hueDist(h1, h2) {
+    const d = Math.abs(h1 - h2) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+
+  function applyThemeToDOM() {
+    const isDark = themePrefs.appearance === "dark"
+      ? true
+      : themePrefs.appearance === "light"
+        ? false
+        : !!themePrefs.effectiveDark;
+
+    const root = document.documentElement;
+    root.setAttribute("data-effective-theme", isDark ? "dark" : "light");
+
+    const hex = (themePrefs.accentColor || "#10B981").toUpperCase();
+    const { r, g, b } = hexToRgb(hex);
+    const { h, s, l } = rgbToHsl(r, g, b);
+    const preset = ACCENT_PRESETS.find((p) => p.hex === hex);
+    const gradEnd = preset
+      ? preset.gradEnd
+      : hslToHex(h + 18, Math.min(92, s + 6), Math.min(72, l + 10));
+
+    const tintAlpha = isDark ? 0.22 : 0.15;
+    const tintFg = isDark
+      ? hslToHex(h, Math.min(90, s + 5), Math.max(68, l + 14))
+      : hslToHex(h, Math.min(90, s + 5), Math.min(38, l - 10));
+
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const onSolid = lum > 0.66 ? "#0F172A" : "#FFFFFF";
+
+    let barPool  = isDark ? "#22D3EE" : "#06B6D4";
+    let barWired = isDark ? "#FB923C" : "#F97316";
+    let barCache = isDark ? "#60A5FA" : "#3B82F6";
+    let collisionNote = "四色对账条：标准原色（无邻近撞色）";
+
+    if (s > 18) {
+      const fallbackGreen = isDark ? "#34D399" : "#10B981";
+      if (hueDist(h, 188) < 21) {
+        barPool = fallbackGreen;
+        collisionNote = "防撞色已生效：强调色近青色 →「② 热备」自动让位为青柠绿";
+      } else if (hueDist(h, 25) < 24) {
+        barWired = fallbackGreen;
+        collisionNote = "防撞色已生效：强调色近橙色 →「③ 内核」自动让位为青柠绿";
+      } else if (hueDist(h, 217) < 20) {
+        barCache = fallbackGreen;
+        collisionNote = "防撞色已生效：强调色近蓝色 →「④ 缓存」自动让位为青柠绿";
+      }
+    }
+
+    root.style.setProperty("--c-app", hex);
+    root.style.setProperty("--c-app-grad", `linear-gradient(90deg, ${hex} 0%, ${gradEnd} 100%)`);
+    root.style.setProperty("--c-bar-pool", barPool);
+    root.style.setProperty("--c-bar-wired", barWired);
+    root.style.setProperty("--c-bar-cache", barCache);
+    root.style.setProperty("--accent-glow", `rgba(${r}, ${g}, ${b}, 0.55)`);
+    root.style.setProperty("--accent-on-solid", onSolid);
+    root.style.setProperty("--tint-green-bg", `rgba(${r}, ${g}, ${b}, ${tintAlpha})`);
+    root.style.setProperty("--tint-green-fg", tintFg);
+
+    renderSettingsControls(collisionNote, preset);
+  }
+
+  function renderSettingsControls(collisionNote, matchedPreset) {
+    ["system", "light", "dark"].forEach((mode) => {
+      const btn = document.getElementById(`app-mode-${mode}`);
+      if (btn) btn.classList.toggle("active", themePrefs.appearance === mode);
+    });
+
+    const hex = (themePrefs.accentColor || "#10B981").toUpperCase();
+    const isCustom = !ACCENT_PRESETS.some((p) => p.hex === hex);
+    const groupEl = document.getElementById("swatch-group");
+    if (groupEl) {
+      const dotsHtml = ACCENT_PRESETS.map((p) => {
+        const active = !isCustom && p.hex === hex;
+        return `<button type="button" class="swatch-dot ${active ? 'active' : ''}"
+                  title="${p.name} (${p.hex})"
+                  style="background:${p.hex}; --swatch-color:${p.hex};"
+                  onclick="selectAccentPreset('${p.hex}')"></button>`;
+      }).join("");
+      const plusState = isCustom ? "active" : (customPickerOpen ? "open" : "");
+      groupEl.innerHTML = dotsHtml +
+        `<button type="button" class="swatch-plus ${plusState}" title="自定义强调色" onclick="toggleCustomColorTray()">+</button>`;
+    }
+
+    const trayEl = document.getElementById("custom-color-tray");
+    if (trayEl) {
+      trayEl.style.display = customPickerOpen ? "flex" : "none";
+    }
+    const hexInput = document.getElementById("custom-hex-input");
+    if (hexInput && document.activeElement !== hexInput) {
+      hexInput.value = hex;
+    }
+    const sliderEl = document.getElementById("custom-hue-slider");
+    if (sliderEl && document.activeElement !== sliderEl) {
+      sliderEl.value = String(customHue);
+    }
+
+    const labelEl = document.getElementById("prev-accent-label");
+    if (labelEl) {
+      labelEl.textContent = matchedPreset
+        ? `${hex} · ${matchedPreset.name}`
+        : `${hex} · 自定义强调色`;
+    }
+    const harmEl = document.getElementById("harmonizer-status");
+    if (harmEl && collisionNote) {
+      harmEl.textContent = collisionNote;
+    }
+    const resetBtn = document.getElementById("reset-theme-btn");
+    if (resetBtn) {
+      resetBtn.disabled = themePrefs.appearance === "system" && hex === "#10B981";
+    }
+  }
+
+  function syncFooterMeta() {
+    const footerEl = document.getElementById("footer-meta");
+    if (!footerEl) return;
+    if (currentMainView === "settings") {
+      footerEl.textContent = "主题偏好已自动保存";
+    } else if (lastSampleTime) {
+      footerEl.textContent = `上次采样 ${lastSampleTime}`;
+    } else {
+      footerEl.textContent = "上次采样 --:--:--";
+    }
+  }
+
+  function openSettingsView() {
+    currentMainView = "settings";
+    document.getElementById("dashboard-view").style.display = "none";
+    document.getElementById("settings-view").style.display = "flex";
+    syncFooterMeta();
+  }
+  window.openSettingsView = openSettingsView;
+
+  function closeSettingsView() {
+    currentMainView = "dashboard";
+    document.getElementById("settings-view").style.display = "none";
+    document.getElementById("dashboard-view").style.display = "flex";
+    syncFooterMeta();
+  }
+  window.closeSettingsView = closeSettingsView;
+
+  async function persistThemeSettings(appearance, accentColor) {
+    const cleanAppearance = appearance || themePrefs.appearance || "system";
+    const cleanAccent = (accentColor || themePrefs.accentColor || "#10B981").toUpperCase();
+    themePrefs.appearance = cleanAppearance;
+    themePrefs.accentColor = cleanAccent;
+    applyThemeToDOM();
+
+    if (window.mygo) {
+      try {
+        const st = await window.mygo.call("GuardianService.UpdateSettings", cleanAppearance, cleanAccent);
+        if (st) {
+          themePrefs.appearance = st.appearance || cleanAppearance;
+          themePrefs.effectiveDark = !!st.effective_dark;
+          themePrefs.accentColor = (st.accent_color || cleanAccent).toUpperCase();
+          applyThemeToDOM();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    } else {
+      try {
+        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify({
+          appearance: cleanAppearance,
+          accent_color: cleanAccent
+        }));
+      } catch (e) {}
+    }
+  }
+
+  function selectAppearance(mode) {
+    if (mode === "system" && window.matchMedia) {
+      themePrefs.effectiveDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    persistThemeSettings(mode, themePrefs.accentColor);
+  }
+
+  function selectAccentPreset(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    customHue = Math.round(rgbToHsl(r, g, b).h);
+    persistThemeSettings(themePrefs.appearance, hex);
+  }
+
+  function toggleCustomColorTray() {
+    customPickerOpen = !customPickerOpen;
+    const { r, g, b } = hexToRgb(themePrefs.accentColor);
+    customHue = Math.round(rgbToHsl(r, g, b).h);
+    applyThemeToDOM();
+  }
+
+  function previewHueSlide(val) {
+    customHue = Number(val);
+    themePrefs.accentColor = hslToHex(customHue, 82, 54);
+    applyThemeToDOM();
+  }
+
+  function commitHueSlide(val) {
+    customHue = Number(val);
+    const hex = hslToHex(customHue, 82, 54);
+    persistThemeSettings(themePrefs.appearance, hex);
+  }
+
+  function normalizeHexCandidate(raw) {
+    const t = (raw || "").trim();
+    const withHash = t.startsWith("#") ? t : "#" + t;
+    return /^#[0-9A-Fa-f]{6}$/.test(withHash) ? withHash.toUpperCase() : null;
+  }
+
+  function previewHexInput(val) {
+    const valid = normalizeHexCandidate(val);
+    if (!valid) return;
+    themePrefs.accentColor = valid;
+    const { r, g, b } = hexToRgb(valid);
+    customHue = Math.round(rgbToHsl(r, g, b).h);
+    applyThemeToDOM();
+  }
+
+  function commitHexInput(val) {
+    const valid = normalizeHexCandidate(val);
+    if (valid) {
+      const { r, g, b } = hexToRgb(valid);
+      customHue = Math.round(rgbToHsl(r, g, b).h);
+      persistThemeSettings(themePrefs.appearance, valid);
+    } else {
+      applyThemeToDOM();
+    }
+  }
+
+  async function resetThemeSettings() {
+    customPickerOpen = false;
+    customHue = 160;
+    if (window.mygo) {
+      try {
+        const st = await window.mygo.call("GuardianService.ResetSettings");
+        if (st) {
+          themePrefs.appearance = st.appearance || "system";
+          themePrefs.effectiveDark = !!st.effective_dark;
+          themePrefs.accentColor = (st.accent_color || "#10B981").toUpperCase();
+          applyThemeToDOM();
+          return;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    if (window.matchMedia) {
+      themePrefs.effectiveDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    persistThemeSettings("system", "#10B981");
+  }
+
+  window.onNativeThemeUpdated = function(st) {
+    if (!st) return;
+    themePrefs.appearance = st.appearance || themePrefs.appearance;
+    themePrefs.effectiveDark = !!st.effective_dark;
+    if (st.accent_color) {
+      themePrefs.accentColor = st.accent_color.toUpperCase();
+    }
+    applyThemeToDOM();
+  };
+
+  async function initThemeSettings() {
+    if (window.mygo) {
+      try {
+        const st = await window.mygo.call("GuardianService.GetSettings");
+        if (st) {
+          themePrefs.appearance = st.appearance || "system";
+          themePrefs.effectiveDark = !!st.effective_dark;
+          themePrefs.accentColor = (st.accent_color || "#10B981").toUpperCase();
+          updateVersionLabel(st.app_version);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    } else {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LOCAL_FALLBACK_KEY) || "null");
+        if (saved) {
+          if (["system", "light", "dark"].includes(saved.appearance)) {
+            themePrefs.appearance = saved.appearance;
+          }
+          if (normalizeHexCandidate(saved.accent_color)) {
+            themePrefs.accentColor = normalizeHexCandidate(saved.accent_color);
+          }
+        }
+      } catch (e) {}
+    }
+    const { r, g, b } = hexToRgb(themePrefs.accentColor);
+    customHue = Math.round(rgbToHsl(r, g, b).h);
+    applyThemeToDOM();
+  }
 
   function animateNumber(elId, fromVal, toVal, decimals = 2) {
     const el = document.getElementById(elId);
@@ -907,6 +1705,8 @@
   function renderReport(r) {
     if (!r) return;
     latestReport = r;
+    lastSampleTime = r.sampled_at || formatNowHMS();
+    updateVersionLabel(r.app_version);
     const sys = r.system_memory || {};
     const life = r.lifetime_stats || {};
     const totalRam = Math.max(1, sys.total_ram_gb || 128);
@@ -916,20 +1716,35 @@
     const cacheGb = sys.cached_files_gb || 34.3;
 
     document.getElementById("headroom-sub").textContent = `${sys.free_percentage || 93}% 余量`;
-    document.getElementById("footer-meta").textContent = `采样 ${r.libproc_sampled_count || 880} 进程 (${r.scan_duration_ms || 430}ms)`;
+    syncFooterMeta();
     document.getElementById("reported-sub").textContent = `面板 ${(sys.reported_used_gb || 58.5).toFixed(1)} / ${totalRam.toFixed(0)}G`;
     animateNumber("fp-number", lastFpVal, fpGb, 2);
     lastFpVal = fpGb;
 
-    document.getElementById("seg-app").style.width = `${Math.min(100, (fpGb / totalRam) * 100).toFixed(1)}%`;
-    document.getElementById("seg-pool").style.width = `${Math.min(100, (poolGb / totalRam) * 100).toFixed(1)}%`;
-    document.getElementById("seg-wired").style.width = `${Math.min(100, (wiredCompGb / totalRam) * 100).toFixed(1)}%`;
-    document.getElementById("seg-cache").style.width = `${Math.min(100, (cacheGb / totalRam) * 100).toFixed(1)}%`;
+    const wApp = `${Math.min(100, (fpGb / totalRam) * 100).toFixed(1)}%`;
+    const wPool = `${Math.min(100, (poolGb / totalRam) * 100).toFixed(1)}%`;
+    const wWired = `${Math.min(100, (wiredCompGb / totalRam) * 100).toFixed(1)}%`;
+    const wCache = `${Math.min(100, (cacheGb / totalRam) * 100).toFixed(1)}%`;
+
+    document.getElementById("seg-app").style.width = wApp;
+    document.getElementById("seg-pool").style.width = wPool;
+    document.getElementById("seg-wired").style.width = wWired;
+    document.getElementById("seg-cache").style.width = wCache;
+
+    document.getElementById("prev-seg-app").style.width = wApp;
+    document.getElementById("prev-seg-pool").style.width = wPool;
+    document.getElementById("prev-seg-wired").style.width = wWired;
+    document.getElementById("prev-seg-cache").style.width = wCache;
 
     document.getElementById("leg-app").textContent = `${fpGb.toFixed(1)}G`;
     document.getElementById("leg-pool").textContent = `${poolGb.toFixed(1)}G`;
     document.getElementById("leg-wired").textContent = `${wiredCompGb.toFixed(1)}G`;
     document.getElementById("leg-cache").textContent = `${cacheGb.toFixed(1)}G`;
+
+    document.getElementById("prev-leg-app").textContent = `${fpGb.toFixed(1)}G`;
+    document.getElementById("prev-leg-pool").textContent = `${poolGb.toFixed(1)}G`;
+    document.getElementById("prev-leg-wired").textContent = `${wiredCompGb.toFixed(1)}G`;
+    document.getElementById("prev-leg-cache").textContent = `${cacheGb.toFixed(1)}G`;
 
     document.getElementById("sig-sub").textContent = `${life.signature_count || 10} 规则守护`;
     const savedGb = life.lifetime_footprint_gb || 8.96;
@@ -942,18 +1757,24 @@
 
     const findings = r.findings || [];
     const banner = document.getElementById("status-banner");
+    const statusIcon = document.getElementById("status-icon");
     const statusText = document.getElementById("status-text");
     const statusRight = document.getElementById("status-right");
+    const checkSvg = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--c-app)" stroke-width="1.8"><path d="M13.5 4.5 6.5 11.5 2.5 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    const warnSvg = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--tint-orange-fg)" stroke-width="1.8"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11h.01" stroke-linecap="round"/></svg>`;
     if (feedbackToast) {
       banner.classList.remove("warn");
+      statusIcon.innerHTML = checkSvg;
       statusText.textContent = feedbackToast;
-      statusRight.innerHTML = `<span class="tag-badge green">已入账</span>`;
+      statusRight.innerHTML = `<span class="tag-badge healthy">已入账</span>`;
     } else if (findings.length === 0) {
       banner.classList.remove("warn");
+      statusIcon.innerHTML = checkSvg;
       statusText.textContent = "全机洁净 · 未发现双端口服务、残留测试或膨胀 MCP";
       statusRight.innerHTML = "";
     } else {
       banner.classList.add("warn");
+      statusIcon.innerHTML = warnSvg;
       const sumMb = findings.reduce((a, b) => a + (b.footprint_mb || 0), 0);
       statusText.textContent = `发现 ${findings.length} 项可优化膨胀 (约 ${sumMb.toFixed(0)} MB)`;
       statusRight.innerHTML = `<button class="primary-pill-btn" onclick="triggerReclaim('ALL', this)">一键释放</button>`;
@@ -1364,7 +2185,17 @@
     }
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (ev) => {
+      if (themePrefs.appearance === "system") {
+        themePrefs.effectiveDark = ev.matches;
+        applyThemeToDOM();
+      }
+    });
+  }
+
+  window.addEventListener("DOMContentLoaded", async () => {
+    await initThemeSettings();
     triggerRefresh();
   });
 </script>
