@@ -21,7 +21,7 @@ jobs:
           test -s out/Assets.car
           tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
           for mode in Default Dark; do
-            "$tool" "$icon" --export-image --output-file "out/$mode.png" --platform macOS --rendition "$mode"
+            "$tool" "$icon" --export-image --output-file "out/$mode.png" --platform macOS --rendition "$mode" --width 512 --height 512 --scale 2
           done
       - uses: actions/upload-artifact@v6
         if: always()
