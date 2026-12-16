@@ -9,7 +9,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: |
@@ -20,10 +20,10 @@ jobs:
           xcrun actool "$icon" --compile out --platform macosx --target-device mac --minimum-deployment-target 12.0 --app-icon AppIcon --output-partial-info-plist out/partial.plist
           test -s out/Assets.car
           tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
-          for mode in default dark; do
+          for mode in Default Dark; do
             "$tool" "$icon" --export-image --output-file "out/$mode.png" --platform macOS --rendition "$mode"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: headroom-icon
