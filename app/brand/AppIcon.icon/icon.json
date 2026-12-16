@@ -14,18 +14,19 @@
     {
       "layers": [
         {
-          "name": "Dark",
-          "image-name": "Dark.png",
+          "name": "Light",
+          "image-name": "Light.png",
           "glass": false
         },
         {
-          "name": "Light",
-          "image-name": "Light.png",
+          "name": "Dark",
+          "image-name": "Dark.png",
           "glass": false,
+          "opacity": 0.0001,
           "opacity-specializations": [
             {
               "appearance": "dark",
-              "value": 0
+              "value": 1
             }
           ]
         }
