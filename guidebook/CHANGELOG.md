@@ -4,6 +4,18 @@
 
 ---
 
+## V0.2.0 (2026-12-16) · headroom-0.2.0-arm64.dmg
+
+- 首页新增四档仪表盘，显示已测进程实占占物理内存的比例。30% 归入轻松，60% 进入偏高，90% 进入极限。系统内存压力独立采集。
+- 首页直达 Top 10 应用、AI 专项和单条建议。停止所选或全部实例前可在按钮旁核对范围，操作后复测并记录结果。
+- 菜单栏统一显示 GB，优化图标、字体及深浅色显示。MCP 配置管理保留在 CLI。
+
+**升级提示**　CLI 按规则命中仅返回待确认结果。使用自动化脚本时请检查 confirmation_required 状态。
+
+**安装**　打开 DMG，将 Headroom.app 拖入 Applications。此包使用本地临时签名，未经 Apple 公证。原生窗口自动化验收尚未完成。
+
+SHA-256 `07bf0d06cfadc9f35082ef0a9253cd5003dfac768f558dde5e4f3d671a3296f1`
+
 ## V0.1.2 (2026-11-27) — Appearance, Custom Accent Colors & Native MenuBar Polish
 
 - **发布标签与归档**：Git Tag `V0.1.2` · Release Asset `headroom-0.1.2-arm64.dmg` (`2.8 MB`, SHA256: `960682e9829ab4d81fdf0717c4bd212ab9e0802f93dab00d24fd6642031489e5`)

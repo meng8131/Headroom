@@ -8,6 +8,13 @@
 
 | 母版文件 | 对应线上视图 | 设计与业务依据 |
 | --- | --- | --- |
+| [V0.2.0 四档占用仪表盘](pressure-four-wireframe.html) | 已确认并接入开发版。以进程实占占物理内存的比例分档，支持四档、未知与深浅色切换 | [Feature Pool](../guidebook/FEATURE_POOL.md) |
+| [V0.2.0 内存分类](memory-breakdown-wireframe.html) | 第十版已确认并接入开发版。恢复四色分段条和两列图例，保留进程实占下的两个入口 | [Feature Pool](../guidebook/FEATURE_POOL.md) |
+| [V0.2.0 资源判断与复测](decision-wireframe.html) | 第九版及按钮旁确认条已确认。状态与建议直达列表或实例，AI 宿主可展开，模拟执行和复测 | [Feature Pool](../guidebook/FEATURE_POOL.md) |
+| [V0.2.0 建议与清理记录](instance-selection-wireframe.html) | 第八版对照。首页滚动查看建议，点行处理实例，清理记录独立查看历史 | [Feature Pool](../guidebook/FEATURE_POOL.md) |
+| [V0.2.0 结构化建议](recommendations-wireframe.html) | 第五版对照。建议详情查看全部与清理记录，点击行进入实例选择。含四种模拟场景 | [Feature Pool](../guidebook/FEATURE_POOL.md) |
+| [V0.2.0 状态与建议](status-advice-wireframe.html) | 第四版对照。首页状态区直达 Top 10 应用或 AI 专项，建议区打开建议详情，模拟选择与已清理记录 | [Feature Pool](../guidebook/FEATURE_POOL.md) |
+| [V0.2.0 回收确认](reclaim-wireframe.html) | 第一版对照，默认并排演示发现、全保留初态和单选示例。点击「检查并选择」从头操作 | [Feature Pool](../guidebook/FEATURE_POOL.md) · HR-201 至 HR-205 |
 | [`_template.html`](_template.html) | macOS MenuBar 状态栏 + `416 × 596 pt` 原生 `NSPopover` 透明毛玻璃主窗口（含 `Top 应用` 子进程抽屉与 `AI 专项` 四分类视图） | 视觉规范：[../guidebook/DESIGN.md](../guidebook/DESIGN.md)<br>业务规则：[../guidebook/PRD.md](../guidebook/PRD.md)<br>生产源码：[../app/web/index.html](../app/web/index.html) |
 
 ---

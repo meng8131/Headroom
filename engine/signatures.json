@@ -146,13 +146,13 @@
     {
       "id": "SIG-001",
       "slug": "duplicate-dev-server-port-drift",
-      "title": "同一项目目录下多端口重复启动的本地开发服务 (Port-Drift Zombies)",
+      "title": "同目录多端口服务",
       "category": "duplicate_waste",
       "severity": "high",
       "confidence": "HIGH",
       "requires_user_confirmation": true,
       "confirmation_type": "select_keep_one_or_kill_all",
-      "question_template": "该项目目录同时运行了多个端口实例，是否仅保留主端口，还是全部停止？",
+      "question_template": "哪些端口仍用于开发或调试？",
       "default_action": "kill_duplicates_or_all",
       "detector": {
         "type": "same_cwd_multiple_listen_ports",
@@ -162,20 +162,20 @@
       "remediation": {
         "signal": "SIGTERM",
         "verify_port_released": true,
-        "advice": "同一源码目录存在多个开发服务器监听不同端口（通常因前序 Agent 会话未关闭原端口，后续会话自动顺延端口如 8088 -> 8089）。多余实例 100% 为冗余占用。"
+        "advice": "同目录可以同时运行多个环境。核对端口与任务，仅停止已确认不用的服务。"
       },
       "origin_case": "CASE-20261125-01"
     },
     {
       "id": "SIG-002",
       "slug": "agent-spawned-stale-dev-server",
-      "title": "挂在 Agent 宿主或后台超时闲置的本地业务开发服务",
+      "title": "长时间运行的低活跃开发服务",
       "category": "stale_dev_stack",
       "severity": "medium",
       "confidence": "UNCERTAIN_CONTEXT",
       "requires_user_confirmation": true,
       "confirmation_type": "verify_active_development",
-      "question_template": "该本地开发服务已在后台静默超过阈值，请确认当前是否已结束该项目的开发/联调？",
+      "question_template": "这个服务是否还用于联调？",
       "default_action": "ask_user_before_kill",
       "detector": {
         "type": "listening_dev_server",
@@ -186,20 +186,20 @@
       "remediation": {
         "signal": "SIGTERM",
         "verify_port_released": true,
-        "advice": "Agent 在执行全栈联调或走查时拉起的前后端服务，会话结束后不会自动退出。由于单实例可能仍被开发者间歇性使用，必须先向用户确认不再联调后再停止。"
+        "advice": "运行时长和采样时的 CPU 不能证明持续闲置。先确认是否仍有页面或其他任务依赖该服务。"
       },
       "origin_case": "CASE-20261125-01"
     },
     {
       "id": "SIG-003",
       "slug": "multi-session-stdio-mcp-bloat",
-      "title": "随多会话重复派生且未回收的 stdio MCP 进程群",
+      "title": "同名 MCP 多实例",
       "category": "mcp_bloat",
       "severity": "high",
       "confidence": "HIGH",
       "requires_user_confirmation": true,
       "confirmation_type": "confirm_disable_config_or_kill_only",
-      "question_template": "检测到同一命令的 stdio MCP 被重复拉起多套，是否清理冗余进程并在对应工具配置中将低频 MCP 设为按需启用？",
+      "question_template": "哪些实例对应的任务已经结束？",
       "default_action": "disable_config_and_kill_instances",
       "detector": {
         "type": "repeated_child_command",
@@ -210,20 +210,20 @@
       "remediation": {
         "signal": "SIGTERM",
         "config_files": ["~/.codex/config.toml", "~/.claude.json", "~/.cursor/mcp.json", "~/Library/Application Support/Claude/claude_desktop_config.json"],
-        "advice": "全局启用的命令行 (stdio) MCP 会在每个 Agent 会话/线程中各自派生一套进程且不随会话闲置回收（造成 N 会话 × M 插件的进程膨胀）。建议在对应 config 中将低频 MCP 禁用，并清理已派生实例。"
+        "advice": "这些进程具有相同父进程和启动命令。不能据此确定会话归属。停止实例可能中断工具调用，配置变更需单独确认。"
       },
       "origin_case": "CASE-20261125-01"
     },
     {
       "id": "SIG-004",
       "slug": "orphan-automation-test-runner",
-      "title": "自动化测试结束后残留的 Playwright / Headless 守护进程",
+      "title": "疑似自动化测试残留",
       "category": "orphan_test_runner",
       "severity": "high",
       "confidence": "HIGH",
       "requires_user_confirmation": true,
       "confirmation_type": "confirm_batch_reclaim",
-      "question_template": "检测到已长时间零 CPU 静默的自动化测试守护进程，是否立即回收？",
+      "question_template": "关联的测试任务是否已结束？",
       "default_action": "safe_to_kill_when_idle",
       "detector": {
         "type": "cmdline_and_idle",
@@ -233,20 +233,20 @@
       },
       "remediation": {
         "signal": "SIGTERM",
-        "advice": "IDE 插件或 Agent 启动的 Playwright test-server 在测试跑完后常驻后台。当运行时长超过阈值且 CPU 为 0% 时，可通过 SIGTERM 安全回收。"
+        "advice": "采样时 CPU 较低，仍可能有等待中的测试。请核对工作目录和任务状态。"
       },
       "origin_case": "CASE-20261125-02"
     },
     {
       "id": "SIG-005",
       "slug": "launchd-adopted-orphan-dev-tool",
-      "title": "原宿主退出后被 launchd (PPID=1) 收养的野生孤儿工具链进程树",
+      "title": "疑似遗留的后台工具",
       "category": "orphan_process_tree",
       "severity": "medium",
       "confidence": "UNCERTAIN_CONTEXT",
       "requires_user_confirmation": true,
       "confirmation_type": "verify_orphan_purpose",
-      "question_template": "该进程已脱离原终端/宿主被 launchd 收养且未在 LaunchAgents 注册，请确认它是否为你刻意保留的后台任务？",
+      "question_template": "该工具是否需要常驻？",
       "default_action": "ask_user_before_kill",
       "detector": {
         "type": "ppid_one_dev_tool",
@@ -257,20 +257,20 @@
       },
       "remediation": {
         "signal": "SIGTERM",
-        "advice": "父终端或 Agent 会话退出后未正确传递退出信号，导致 uvx/npx/python/node 进程树被 PID 1 (launchd) 收养并长期驻留后台。因无法仅凭 PPID=1 排除用户手动 nohup 后台任务，须向用户确认后整树 SIGTERM 清理。"
+        "advice": "父进程为 PID 1 不能证明任务已废弃。确认服务用途和启动来源后再处理。"
       },
       "origin_case": "CASE-20261125-02"
     },
     {
       "id": "SIG-006",
       "slug": "electron-gpu-unified-memory-creep",
-      "title": "长周期运行 Electron/Chromium 的 GPU 进程统一内存纹理膨胀",
+      "title": "GPU 辅助进程高占用",
       "category": "gpu_footprint_creep",
       "severity": "medium",
       "confidence": "HIGH",
       "requires_user_confirmation": true,
       "confirmation_type": "confirm_seamless_gpu_reset",
-      "question_template": "该宿主的 GPU 辅助进程累积了大量统一内存纹理缓存，是否发送 SIGTERM 让宿主在 1 秒内无感重建干净的 GPU 进程（不关窗口）？",
+      "question_template": "是否正在使用图形或视频功能？",
       "default_action": "safe_gpu_process_restart_or_close_windows",
       "detector": {
         "type": "gpu_footprint_creep",
@@ -281,20 +281,20 @@
       },
       "remediation": {
         "signal": "SIGTERM",
-        "advice": "在 Apple Silicon 统一内存架构下，连续运行数天的 Electron/Chromium (如 VS Code、Cursor、浏览器) 的 --type=gpu-process 会累积大量未释放的 Metal/IOSurface 缓存。发送 SIGTERM 后宿主会在 1 秒内无感重建干净的 GPU 进程（不丢失已打开窗口）。"
+        "advice": "高占用不足以证明泄漏。停止进程可能中断渲染，恢复时间取决于宿主。"
       },
       "origin_case": "CASE-20261125-03"
     },
     {
       "id": "SIG-007",
       "slug": "vscode-webview-renderer-accumulation",
-      "title": "IDE 内置 Markdown Preview / 插件 Webview 独立渲染进程堆积",
+      "title": "多个独立渲染进程",
       "category": "webview_renderer_bloat",
       "severity": "medium",
       "confidence": "HIGH",
       "requires_user_confirmation": true,
       "confirmation_type": "confirm_webview_reclaim",
-      "question_template": "检测到 IDE 下累积了大量非主窗口的独立 Webview/Markdown 预览渲染进程，是否回收闲置的 Webview 渲染进程？",
+      "question_template": "哪些预览或插件页面已不再需要？",
       "default_action": "kill_idle_webview_renderers",
       "detector": {
         "type": "vscode_webview_renderers",
@@ -303,20 +303,20 @@
       },
       "remediation": {
         "signal": "SIGTERM",
-        "advice": "VS Code / Cursor 的主窗口 Renderer 带有 --vscode-window-config 参数，而每个打开的 Markdown 预览、Mermaid/HTML/Office 预览或插件面板都会单独派生一个无 --vscode-window-config 的 Webview Renderer（每个占 40~200 MB）。长期不关预览 Tab 会导致十几个 Renderer 并存。"
+        "advice": "先在应用内关闭不用的预览。仅凭进程数量无法确定每个页面的用途。"
       },
       "origin_case": "CASE-20261125-04"
     },
     {
       "id": "SIG-008",
       "slug": "idle-heavy-lsp-in-mixed-workspace",
-      "title": "混合工作区误唤醒并长期闲置的重型语言服务器 (tsserver / Volar / HTML Server)",
+      "title": "低活跃语言服务",
       "category": "idle_language_server",
       "severity": "medium",
       "confidence": "UNCERTAIN_CONTEXT",
       "requires_user_confirmation": true,
       "confirmation_type": "verify_coding_vs_reading",
-      "question_template": "检测到 IDE 后台挂着已闲置数小时的 TypeScript/Vue/HTML 语言服务（通常因工作区同时挂载了代码目录），若当前仅阅读文档可安全回收，是否清理？",
+      "question_template": "当前工作空间还需要补全或类型检查吗？",
       "default_action": "ask_user_before_kill",
       "detector": {
         "type": "idle_lsp_servers",
@@ -326,40 +326,40 @@
       },
       "remediation": {
         "signal": "SIGTERM",
-        "advice": "当 VS Code 工作区同时包含大型代码仓库（如整个 ~/Projects 根目录或前端 Monorepo）时，即使只看 Markdown 也会常驻启动 3GB 堆上限的 tsserver + Vue Volar 与 HTML Language Server。若当前不编写前端代码，可回收这些 LSP 进程，并将文档目录与代码目录拆分为独立工作区。"
+        "advice": "停止语言服务可能中断编辑器功能，宿主也可能重新启动该服务。"
       },
       "origin_case": "CASE-20261125-04"
     },
     {
       "id": "SIG-009",
       "slug": "deleted-cwd-zombie-process",
-      "title": "工作目录已从磁盘删除的僵尸开发/构建进程 (Deleted Folder / Removed Worktree)",
+      "title": "开发进程工作目录不可用",
       "category": "deleted_cwd_zombie",
       "severity": "high",
       "confidence": "HIGH",
       "requires_user_confirmation": true,
       "confirmation_type": "confirm_deleted_cwd_reclaim",
-      "question_template": "该进程所在的工作目录或 git worktree 已被删除，属于 100% 僵尸残留进程，是否立即回收？",
+      "question_template": "该任务是否已完成，目录是否临时不可用？",
       "default_action": "safe_to_kill_immediately",
       "detector": {
         "type": "deleted_working_directory"
       },
       "remediation": {
         "signal": "SIGTERM",
-        "advice": "Agent 在临时目录或 git worktree 中启动了 node/python/构建进程，任务结束后删除了目录但未终止进程。由于其 CWD 已不存在，继续运行毫无意义，可 100% 安全终止。"
+        "advice": "请核对工作目录、挂载状态与关联任务。目录不可访问不能证明进程可以停止。"
       },
       "origin_case": "OSS-LEFTOVERS-BENCHMARK"
     },
     {
       "id": "SIG-010",
       "slug": "fseventsd-system-memory-leak",
-      "title": "macOS 系统文件事件守护进程 (fseventsd) 内存泄漏告警",
+      "title": "系统文件事件服务高占用",
       "category": "system_daemon_leak",
       "severity": "high",
       "confidence": "HIGH",
       "requires_user_confirmation": true,
       "confirmation_type": "confirm_fseventsd_restart",
-      "question_template": "检测到系统 fseventsd 因高频文件变动（worktree/node_modules）发生内存膨胀，是否重启 fseventsd（launchd 会立即以 ~5MB 重建）？",
+      "question_template": "是否存在持续的大量文件变动？",
       "default_action": "restart_fseventsd_with_admin",
       "detector": {
         "type": "fseventsd_watchdog",
@@ -368,7 +368,7 @@
       },
       "remediation": {
         "signal": "SIGTERM",
-        "advice": "长期运行多个 Coding Agent 频繁修改 git worktree 与 node_modules 会导致 macOS 的 fseventsd 泄漏至数百 MB 甚至数十 GB。向其发送 SIGTERM 后 launchd 会在 1 秒内拉起约 5 MB 的全新实例。"
+        "advice": "仅供观察。检查文件变动与后续占用趋势，不从应用终止系统服务。"
       },
       "origin_case": "OSS-LEFTOVERS-BENCHMARK"
     }

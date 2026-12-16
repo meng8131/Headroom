@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Headroom · V0.2.0 · 实例选择</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f302e'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%236ee7b7' stroke-width='4' stroke-dasharray='48 15'/%3E%3C/svg%3E"><style>
+  /* ==========================================================================
+     1. Prototype Studio Shell & Simulated macOS Desktop Wallpaper Canvas
+     ========================================================================== */
+  :root {
+    color-scheme: light dark;
+    --studio-bar-bg: rgba(255, 255, 255, 0.82);
+    --studio-bar-border: rgba(15, 23, 42, 0.08);
+    --studio-text: #0f172a;
+    --studio-sub: #475569;
+
+    /* Simulated Light macOS Sequoia / OS 27 Wallpaper behind NSPopover */
+    --desktop-wallpaper:
+      radial-gradient(at 18% 15%, rgba(56, 189, 248, 0.42) 0px, transparent 52%),
+      radial-gradient(at 82% 22%, rgba(16, 185, 129, 0.36) 0px, transparent 55%),
+      radial-gradient(at 50% 80%, rgba(99, 102, 241, 0.28) 0px, transparent 60%),
+      linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #f1f5f9 100%);
+
+    /* NSPopover Outer Glass Shell (Light Appearance) */
+    --popover-shell-bg: rgba(242, 245, 250, 0.72);
+    --popover-shell-border: rgba(255, 255, 255, 0.75);
+    --popover-shell-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.10);
+
+    /* Headroom Production Optical Tokens (Light NSPopover) */
+    --well-bg: rgba(255, 255, 255, 0.52);
+    --well-border: rgba(0, 0, 0, 0.08);
+    --well-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 8px rgba(0, 0, 0, 0.03);
+    --row-hover: rgba(0, 0, 0, 0.055);
+    --seg-well-bg: rgba(0, 0, 0, 0.065);
+    --seg-knob-bg: rgba(255, 255, 255, 0.88);
+    --seg-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+
+    --text-primary: #111827;
+    --text-secondary: rgba(17, 24, 39, 0.68);
+    --text-tertiary: rgba(17, 24, 39, 0.50);
+    --track-bg: rgba(0, 0, 0, 0.08);
+    --divider: rgba(0, 0, 0, 0.07);
+    --btn-bg: rgba(0, 0, 0, 0.065);
+    --btn-hover: rgba(0, 0, 0, 0.12);
+
+    /* #03 Tropical Lime Data Accents */
+    --c-app: #10b981;
+    --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
+    --c-pool: #06b6d4;
+    --c-wired: #f97316;
+    --c-cache: #3b82f6;
+
+    --tint-green-bg: rgba(16, 185, 129, 0.15);
+    --tint-green-fg: #059669;
+    --tint-aqua-fg: #0891b2;
+    --tint-orange-bg: rgba(249, 115, 22, 0.15);
+    --tint-orange-fg: #ea580c;
+  }
+
+  html[data-theme="dark"] {
+    --studio-bar-bg: rgba(15, 18, 26, 0.82);
+    --studio-bar-border: rgba(255, 255, 255, 0.10);
+    --studio-text: #f8fafc;
+    --studio-sub: #94a3b8;
+
+    /* Simulated Dark macOS Desktop Wallpaper behind NSPopover */
+    --desktop-wallpaper:
+      radial-gradient(at 20% 18%, rgba(16, 185, 129, 0.24) 0px, transparent 50%),
+      radial-gradient(at 80% 25%, rgba(6, 182, 212, 0.22) 0px, transparent 52%),
+      radial-gradient(at 45% 85%, rgba(59, 130, 246, 0.18) 0px, transparent 58%),
+      linear-gradient(135deg, #090d16 0%, #111827 52%, #0f172a 100%);
+
+    /* NSPopover Outer Glass Shell (Dark Appearance) */
+    --popover-shell-bg: rgba(36, 40, 48, 0.72);
+    --popover-shell-border: rgba(255, 255, 255, 0.16);
+    --popover-shell-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.72), 0 0 0 0.5px rgba(0, 0, 0, 0.65);
+
+    /* Headroom Production Optical Tokens (Dark NSPopover — Reference-Matched) */
+    --well-bg: rgba(0, 0, 0, 0.22);
+    --well-border: rgba(255, 255, 255, 0.10);
+    --well-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+    --row-hover: rgba(255, 255, 255, 0.07);
+    --seg-well-bg: rgba(0, 0, 0, 0.22);
+    --seg-knob-bg: rgba(255, 255, 255, 0.16);
+    --seg-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+
+    --text-primary: rgba(255, 255, 255, 0.95);
+    --text-secondary: rgba(255, 255, 255, 0.68);
+    --text-tertiary: rgba(255, 255, 255, 0.50);
+    --track-bg: rgba(255, 255, 255, 0.12);
+    --divider: rgba(255, 255, 255, 0.08);
+    --btn-bg: rgba(255, 255, 255, 0.10);
+    --btn-hover: rgba(255, 255, 255, 0.18);
+
+    --c-app: #10b981;
+    --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
+    --c-pool: #22d3ee;
+    --c-wired: #fb923c;
+    --c-cache: #60a5fa;
+
+    --tint-green-bg: rgba(16, 185, 129, 0.20);
+    --tint-green-fg: #34d399;
+    --tint-aqua-fg: #22d3ee;
+    --tint-orange-bg: rgba(249, 115, 22, 0.20);
+    --tint-orange-fg: #fb923c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    min-height: 100vh;
+    background: var(--desktop-wallpaper);
+    background-attachment: fixed;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", sans-serif;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Prototype Control Toolbar */
+  .proto-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--studio-bar-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--studio-bar-border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .proto-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .proto-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--tint-green-bg);
+    color: var(--tint-green-fg);
+  }
+  .proto-title { font-size: 14px; font-weight: 700; color: var(--studio-text); }
+  .proto-sub { font-size: 11.5px; color: var(--studio-sub); }
+  .proto-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .p-btn {
+    appearance: none;
+    border: 1px solid var(--studio-bar-border);
+    background: rgba(128, 128, 128, 0.10);
+    color: var(--studio-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .p-btn:hover { background: rgba(128, 128, 128, 0.18); }
+  .p-btn.active {
+    background: var(--c-app);
+    color: #fff;
+    border-color: transparent;
+  }
+
+  /* Stage Area with Simulated macOS Status Bar + NSPopover Arrow */
+  .stage-wrap {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 36px;
+    padding: 28px 24px 70px;
+    flex-wrap: wrap;
+  }
+  .popover-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stage-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--studio-sub);
+    margin-bottom: 10px;
+    background: var(--studio-bar-bg);
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--studio-bar-border);
+  }
+
+  /* Simulated macOS MenuBar Status Pill */
+  .sim-menubar-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 7px;
+    background: var(--popover-shell-bg);
+    backdrop-filter: blur(30px) saturate(190%);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    border: 0.5px solid var(--popover-shell-border);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  .popover-beak {
+    width: 16px;
+    height: 9px;
+    margin-top: 2px;
+    margin-bottom: -1px;
+    z-index: 3;
+    background: var(--popover-shell-bg);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  }
+
+  /* 1:1 Simulated AppKit NSPopover Frame (416 x 596 pt) */
+  .nspopover-frame {
+    width: 416px;
+    height: 596px;
+    border-radius: 18px;
+    background: var(--popover-shell-bg);
+    backdrop-filter: blur(42px) saturate(195%);
+    -webkit-backdrop-filter: blur(42px) saturate(195%);
+    border: 0.5px solid var(--popover-shell-border);
+    box-shadow: var(--popover-shell-shadow);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 10px;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  /* ==========================================================================
+     2. Production Headroom Component Styles (Mirrors app/web/index.html)
+     ========================================================================== */
+  .cc-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 0; }
+  .cc-title-group { display: flex; align-items: center; gap: 7px; }
+  .status-led { width: 7px; height: 7px; border-radius: 50%; background: var(--c-app); box-shadow: 0 0 6px rgba(16, 185, 129, 0.55); }
+  .cc-title { font-size: 13px; font-weight: 600; letter-spacing: -0.15px; }
+  .cc-subtitle { font-size: 11px; font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .icon-btn {
+    appearance: none; border: none; background: var(--btn-bg); color: var(--text-secondary);
+    width: 24px; height: 24px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--btn-hover); color: var(--text-primary); }
+
+  .platter-grid { display: grid; grid-template-columns: 1.36fr 1fr; gap: 8px; }
+  .platter {
+    background: var(--well-bg); border: 1px solid var(--well-border); box-shadow: var(--well-shadow);
+    border-radius: 14px; padding: 12px 13px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+  }
+  .platter-label { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+  .platter-sub { font-size: 10.5px; font-weight: 500; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .metric-hero { display: flex; align-items: baseline; gap: 3px; }
+  .metric-val { font-size: 24px; font-weight: 700; letter-spacing: -0.7px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .metric-unit { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+
+  .mem-bar-track { width: 100%; height: 6px; border-radius: 999px; background: var(--track-bg); overflow: hidden; display: flex; gap: 1.5px; }
+  .mem-seg { height: 100%; transition: width 0.3s ease; }
+  .legend-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
+  .leg-cell { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--text-secondary); }
+  .leg-name { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .leg-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .leg-num { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  .ledger-rows { display: flex; flex-direction: column; gap: 3.5px; padding-top: 5px; border-top: 0.5px solid var(--divider); }
+  .ledger-row { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-secondary); }
+  .ledger-num { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  .action-strip {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 11px; border-radius: 11px;
+    background: var(--well-bg); border: 1px solid var(--well-border); gap: 8px;
+  }
+  .action-strip.warn { background: var(--tint-orange-bg); border-color: rgba(249, 115, 22, 0.25); }
+  .strip-text { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .action-strip.warn .strip-text { color: var(--text-primary); font-weight: 600; }
+  .primary-pill-btn {
+    appearance: none; border: none; background: var(--c-app); color: #fff;
+    font-size: 11px; font-weight: 600; padding: 3.5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+
+  .ns-segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 2.5px; border-radius: 9px; background: var(--seg-well-bg); gap: 2px; }
+  .ns-seg-item {
+    appearance: none; border: none; background: transparent; color: var(--text-secondary);
+    font-size: 11.5px; font-weight: 500; padding: 4px 8px; border-radius: 7px; cursor: default;
+  }
+  .ns-seg-item.active { background: var(--seg-knob-bg); color: var(--text-primary); font-weight: 600; box-shadow: var(--seg-knob-shadow); }
+
+  .list-platter { flex: 1; min-height: 0; background: transparent; display: flex; flex-direction: column; overflow: hidden; }
+  .ai-filter-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 2px 0 6px; border-bottom: 1px solid var(--divider); }
+  .ai-filter-btn {
+    appearance: none; border: none; background: transparent; color: var(--text-secondary);
+    font-size: 11px; font-weight: 500; padding: 4px 4px; border-radius: 7px; cursor: default;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .ai-filter-btn.active { background: var(--tint-green-bg); color: var(--tint-green-fg); font-weight: 600; }
+
+  .scroll-view { flex: 1; overflow-y: auto; padding: 2px 0; }
+  .row-item { display: flex; flex-direction: column; padding: 6px 6px; border-radius: 9px; transition: background 0.12s ease; }
+  .row-item.expandable { cursor: pointer; }
+  .row-item:hover { background: var(--row-hover); }
+  .row-main-line { display: flex; align-items: center; gap: 9px; width: 100%; }
+
+  .svg-app-icon {
+    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 12px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+  }
+  .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3.5px; }
+  .row-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row-title-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .row-title { font-size: 12.5px; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .expand-chevron { color: var(--text-tertiary); transition: transform 0.18s ease; flex-shrink: 0; }
+  .row-item.expanded .expand-chevron { transform: rotate(90deg); color: var(--text-secondary); }
+  .row-value { font-size: 12.5px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .unit-dim { font-size: 10.5px; font-weight: 500; color: var(--text-secondary); margin-left: 1.5px; }
+
+  .row-bar-line { display: flex; align-items: center; gap: 8px; min-height: 15px; }
+  .bar-track { flex: 1; height: 4px; border-radius: 99px; background: var(--track-bg); overflow: hidden; display: flex; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--c-app-grad); }
+  .row-caption { font-size: 10.5px; font-weight: 500; color: var(--text-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .hover-actions { display: none; align-items: center; gap: 4px; }
+  .row-item:hover .hover-actions { display: inline-flex; }
+  .row-item.has-hover-actions:hover .hide-on-hover { display: none; }
+
+  .subproc-drawer {
+    margin-top: 6px; margin-left: 37px; padding: 5px 8px; border-radius: 8px;
+    background: var(--seg-well-bg); display: flex; flex-direction: column; gap: 4px;
+  }
+  .subproc-line { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-secondary); gap: 8px; }
+  .hig-pill-btn {
+    appearance: none; border: 1px solid var(--well-border); background: var(--btn-bg); color: var(--text-primary);
+    font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 7px; cursor: pointer;
+  }
+  .hig-pill-btn:hover { background: var(--c-app); color: #fff; border-color: transparent; }
+
+  .cc-footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px 0; border-top: 1px solid var(--divider); font-size: 11px; color: var(--text-tertiary); }
+  .text-link-btn { appearance: none; border: 1px solid var(--well-border); background: var(--btn-bg); color: var(--text-primary); font-size: 11.5px; font-weight: 500; padding: 4px 12px; border-radius: 7px; cursor: pointer; }
+
+  /* Collapsible Notes Drawer */
+  .note-fab {
+    position: fixed; bottom: 18px; right: 22px; z-index: 120;
+    background: var(--studio-bar-bg); color: var(--studio-text);
+    border: 1px solid var(--studio-bar-border); backdrop-filter: blur(16px);
+    border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .note-drawer {
+    position: fixed; bottom: 58px; right: 22px; z-index: 120;
+    width: 310px; background: var(--studio-bar-bg); backdrop-filter: blur(20px);
+    border: 1px solid var(--studio-bar-border); border-radius: 14px; padding: 12px;
+    display: none; flex-direction: column; gap: 8px;
+  }
+  .note-drawer.open { display: flex; }
+  .note-drawer textarea {
+    width: 100%; height: 100px; border-radius: 8px; border: 1px solid var(--studio-bar-border);
+    background: rgba(128,128,128,0.08); color: var(--studio-text); padding: 8px; font-size: 12px;
+  }
+
+  /* [ANCHOR: FEATURE_CSS] — Add feature-specific prototype styles below */
+.stage-wrap{gap:26px;padding:30px 10px 60px}
+.nspopover-frame{font-size:13px;line-height:1.5;padding:16px;gap:14px;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;background:var(--btn-bg);border:none;border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{background:var(--btn-hover)}
+button:disabled{opacity:.43;cursor:default}
+.proto-toolbar{font-size:13px;color:var(--studio-text)}
+nav,.line,.actions,.group{display:flex;align-items:center;gap:9px}
+nav{flex-wrap:wrap}
+.line{justify-content:space-between}
+small,.sub{color:var(--text-secondary);font-size:12px;font-weight:400}
+h1{font-size:23px;letter-spacing:-.6px;font-weight:650}
+h2{font-size:14px;font-weight:600}
+.head{font-weight:650;min-height:26px}
+.well{background:var(--well-bg);box-shadow:var(--well-shadow);border:1px solid var(--well-border);padding:14px;border-radius:13px}
+.big{font-size:32px;letter-spacing:-1px;line-height:1.35}
+.track{display:flex;gap:2px;height:7px;border-radius:4px;overflow:hidden;margin:10px 0 12px;background:var(--track-bg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-app);margin-right:6px}
+.primary{background:#087458;color:white;font-weight:600}
+.primary:hover{background:#08604b}
+html[data-theme=dark] .primary{background:#6ee7b7;color:#053a30}
+.danger{background:#bf3932;color:white}
+.danger:hover{background:#a52e29}
+.end{margin-top:auto;padding-top:12px;border-top:1px solid var(--divider)}
+.actions button{flex:1}
+.choice{display:flex;align-items:center;gap:12px;padding:16px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.choice:hover{background:var(--row-hover)}
+.choice:has(:checked){background:var(--tint-green-bg);border-color:var(--c-app)}
+input{width:17px;height:17px;accent-color:#07805a}
+.grow{flex:1}
+.tabs{background:var(--seg-well-bg);padding:3px;border-radius:9px;gap:2px}
+.tabs button{padding:4px;font-size:12px}
+.tabs .on{background:var(--seg-knob-bg);box-shadow:var(--seg-knob-shadow)}
+.list .line{padding:6px 3px}
+.mark{height:28px;width:28px;display:grid;place-items:center;background:var(--btn-bg);border-radius:8px;color:var(--text-primary);font:600 13px monospace}
+.note{padding:12px;border-radius:10px;background:var(--tint-orange-bg);font-size:12px}
+.note b{display:block;margin-bottom:4px}
+.caption{font-size:13px;font-weight:600;margin-bottom:14px}
+.muted{font-size:11px;opacity:.75;letter-spacing:1px;margin-right:10px}
+.back{padding:3px 8px}
+@media(max-width:440px){.nspopover-frame{width:calc(100vw - 20px);height:auto;min-height:596px}}
+
+.overview,.suggest{display:flex;flex-direction:column;justify-content:space-between;text-align:left;gap:10px;padding:17px}
+.overview{height:332px;gap:5px;padding:12px 16px}
+.shortcuts button span{text-align:left}
+.shortcuts small{display:block;margin-top:3px}
+.ranked{min-height:0;overflow-y:auto;padding-right:5px}
+.ranked .appitem{padding:8px 3px}
+.shortcuts button{display:flex;align-items:center;justify-content:space-between;font-weight:600;padding:8px 12px}
+.shortcuts button::after{content:"›";font-size:18px;line-height:1;opacity:.75}
+.shortcuts button:hover{background:var(--tint-green-bg)}.suggest{flex:1;gap:6px;padding:12px 16px}
+.bare{background:none;width:100%;padding:0;text-align:left}
+.bare:hover{background:var(--row-hover)}
+.suggest h1{font-size:20px;margin-bottom:5px}
+.link{color:var(--tint-green-fg);font-size:12px;font-weight:600}
+html[data-theme=light] .link{color:#056449}
+.dial{display:grid;place-content:center;text-align:center;border-radius:50%;width:76px;height:76px;background:radial-gradient(circle,var(--popover-shell-bg) 60%,transparent 61%),conic-gradient(var(--c-app) 51%,var(--track-bg) 0);position:relative;isolation:isolate}
+.dial:before{content:"";position:absolute;inset:6px;background:#183438;border-radius:50%;z-index:-1}
+html[data-theme=light] .dial:before{background:#effffc}
+.dial b{font-size:17px}.dial small{font-size:10px}
+.track{margin:0;flex-shrink:0}.appitem{padding:11px 3px;gap:12px}
+.bar{margin-top:6px;height:5px;background:var(--track-bg);border-radius:5px;overflow:hidden}
+.bar i{display:block;background:var(--c-app-grad);height:100%}
+.instance{padding:10px 0}.instance+.instance{border-top:1px solid var(--divider)}
+
+.overview{height:307px;gap:3px;padding:10px 15px}
+.overview .dial{width:65px;height:65px}
+.overview .big{font-size:27px}
+.overview .shortcuts button{padding:5px 11px}
+.suggest{padding:9px 14px;gap:2px}
+.suggest .bare{width:auto;padding:1px 3px}
+.count{display:inline-block;background:var(--btn-bg);border-radius:12px;padding:0 7px;font-size:12px}
+.rec{display:flex;width:100%;align-items:center;text-align:left;background:transparent;gap:10px;padding:4px 3px;line-height:1.32}
+.rec:hover{background:var(--row-hover)}
+.rec small{display:block;font-size:11.5px;margin-top:1px}
+.rec svg,.arr{color:var(--text-secondary)}
+.arr{font-size:18px}
+.amount{text-align:right;font-weight:600;font-size:12px}
+.foot{padding-top:6px;border-top:1px solid var(--divider)}
+.foot .primary{padding:4px 10px}
+.suggest{min-height:0}
+.items{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.suggest>.line{flex-shrink:0}
+.items .rec{padding-block:3px}
+.log-summary{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.log-summary>div+div{border-left:1px solid var(--divider);padding-left:18px}
+.log-summary b{display:block;font-size:24px;letter-spacing:-.6px}
+.entry{gap:10px}
+.entry .mark{width:36px;height:36px;color:var(--link);border-radius:11px}
+.entry small{display:block;margin-top:2px}
+.entry .grow{min-width:0}
+.entry .grow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry+.entry{border-top:1px solid var(--divider)}
+.entry{padding:9px 0}
+.quiet{display:grid;justify-items:center;gap:6px;padding:24px 0}
+.choice{padding:11px}
+
+.nspopover-frame:has(.instances){gap:10px}
+.instances{flex:1;scrollbar-width:thin}
+.instances .choice{padding:0 9px;height:39px;line-height:1.36}
+.instances .grow{display:flex;align-items:baseline;gap:10px;min-width:0}
+.instances .grow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.instances small{white-space:nowrap}
+.stop{background:rgba(220,50,42,.11);color:#b62520;font-weight:600}
+html[data-theme=dark] .stop{background:rgba(255,105,97,.15);color:#ff9c94}
+.stop:hover,html[data-theme=dark] .stop:hover{background:#bc3029;color:white}
+dialog{position:fixed;inset:auto;margin:0;width:min(330px,90vw);padding:20px;border-radius:17px;border:1px solid var(--well-border);box-shadow:0 15px 48px #0004;background:#f5f8fb;color:var(--text-primary);text-align:center}
+html[data-theme=dark] dialog{background:#253346;border-color:#ffffff25}
+dialog::backdrop{background:#07102355;backdrop-filter:blur(3px)}
+dialog h2{font-size:18px;margin-bottom:8px}
+#targets{font-size:12px;color:var(--text-secondary);margin-top:4px}
+#impact{font-size:13px;line-height:1.55;margin:16px 0;padding-top:13px;border-top:1px solid var(--divider)}
+dialog button:focus-visible{outline:2px solid var(--c-app);outline-offset:2px}
+</style></head><body>
+<header class="proto-toolbar"><div><b>Headroom　/　V0.2.0</b>　建议与清理记录　<small>第八版 · 模拟数据</small></div>
+<nav><button onclick="document.querySelector('select').value='found';resetView();inspect(1)">MCP 示例</button><select aria-label="场景" onchange="resetView()"><option value="found">多项待确认</option><option value="long">长列表 · 6 项</option><option value="fresh">首次使用</option><option value="single">单项待确认</option><option value="empty">无待处理项</option><option value="allowed">模拟已授权清理</option></select>
+<button onclick="showLayout()" id="layout">仅看首页</button><button onclick="toggleTheme()">切换明暗</button><button onclick="resetView()">重置</button></nav></header>
+<main class="stage-wrap" id="stage-wrap"></main>
+<button class="note-fab" onclick="toggleNotes()">评审笔记 <span id="note-status">(自动保存)</span></button>
+<div class="note-drawer" id="note-drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--studio-text);">
+    <span>原型评审记录 (仅存本地浏览器)</span>
+    <button class="p-btn" style="padding:2px 8px;font-size:10px;" onclick="exportNotes()">导出</button>
+  </div>
+  <textarea id="note-area" placeholder="记录本次原型走查结论或待调整交互细节..." oninput="saveNotes()"></textarea>
+</div>
+
+<script>
+const samples=[
+ {title:'多实例开发服务',owner:'Project Alpha',app:'Vite',icon:'M3 7h18v5H3z M3 15h18v5H3z M6 9h1 M6 17h1',sizes:[620,410],names:['localhost:8088','localhost:8089'],reason:'同一目录监听了两个端口。两个实例都可能在使用。',risk:'停止服务会断开对应端口，依赖它的页面和调试任务可能中断。'},
+ {title:'重复 MCP 实例',owner:'Codex',app:'Playwright',icon:'M9 3v6 M15 3v6 M5 9h14v2a7 7 0 0 1-14 0z M12 18v4',sizes:[80,76,72,68,64,60],reason:'多个会话启动了同名 MCP。请选择不再需要浏览器工具的会话。',risk:'停止实例后，对应会话的浏览器工具可能暂时不可用。'},
+ {title:'疑似测试残留',owner:'Project Beta',app:'Chromium',icon:'M3 5h18v14H3z M3 10h18 M6 7.5h1',sizes:[140,100,80],reason:'检测到三个测试浏览器进程，尚未确认关联任务是否结束。',risk:'关闭浏览器可能中断仍在运行的自动化测试。'},
+ {title:'已结束的测试任务',owner:'Project Demo',app:'Chromium',icon:'M3 5h18v14H3z M3 10h18 M6 7.5h1',sizes:[180,140],approved:true,reason:'模拟条件：任务已结束，两个专用实例均已获得清理授权。',risk:'仅处理这两个已授权的演示实例。'}
+]
+samples.push(
+ {...samples[0],owner:'Project Delta',sizes:[160,120],names:['localhost:3000','localhost:3001']},
+ {...samples[2],owner:'Project Echo',sizes:[100,80,60]},
+ {...samples[0],owner:'Project Nova',sizes:[75,60],names:['localhost:5173','localhost:5174']}
+)
+let listOffset=0
+let mode='home',gallery=false,chosen=[],cleaned=false,pending=[],historyItems=[],current
+const mb=n=>n.toLocaleString('en-US')+' MB'
+const sum=a=>a.reduce((v,n)=>v+n,0)
+function resetView(){
+ const scene=document.querySelector('select').value
+ pending=({found:[0,1,2],long:[0,1,2,4,5,6],fresh:[0],single:[0],empty:[],allowed:[3,0]})[scene].map(i=>samples[i])
+ historyItems=scene==='fresh'?[]:[
+  {title:'Chromium',owner:'Project Beta',count:1,delta:240,time:'今天 09:42'},
+  {title:'Playwright',owner:'Codex',count:3,delta:186,time:'今天 08:20'},
+  {title:'Vite',owner:'Project Alpha',count:1,delta:380,time:'昨天 18:16'},
+  {title:'Chromium',owner:'Project Delta',count:2,delta:164,time:'昨天 14:05'}
+ ]
+ listOffset=0;cleaned=false;current=pending[0];chosen=[];go('home')
+}
+function go(to){
+ const items=document.querySelector('.items')
+ if(mode==='home'&&to!=='home'&&items)listOffset=items.scrollTop
+ mode=to;renderStage()
+}
+function back(){go('home')}
+function toggleTheme(){let h=document.documentElement.dataset;h.theme=h.theme==='dark'?'light':'dark'}
+function showLayout(){gallery=!gallery;go('home')}
+function inspect(i){current=pending[i];chosen=[];go('pick')}
+function list(){
+ if(!pending.length)return '<div class="quiet"><b>暂无待处理建议</b><small>本次检查没有需要你处理的项目</small></div>'
+ return pending.map((r,i)=>`<button class="rec" onclick="inspect(${i})">
+ <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${r.icon}"/></svg>
+ <span class="grow"><b>${r.title}</b><small>${r.owner} · ${r.app} × ${r.sizes.length}</small></span>
+ <span class="amount">${mb(sum(r.sizes))}</span><span class="arr">›</span></button>`).join('')
+}
+function summary(){
+ const last=historyItems[0],allowed=pending.find(r=>r.approved)
+ return `<section class="well suggest">
+ <div class="line"><h2>建议 <span class="count">${pending.length}</span></h2><button class="link bare" onclick="go('records')">清理记录　›</button></div>
+ <div class="items" aria-label="建议列表">${list()}</div>
+ <div class="line foot">${allowed?`<small>已授权 2 个实例 · ${mb(sum(allowed.sizes))}</small><button class="primary" onclick="quick()">一键清理</button>`:!last?'<small>暂无清理记录</small>':`<small>上次已清理 ${last.count} 个实例</small><small>净下降 ${mb(last.delta)}</small>`}</div></section>`
+}
+function records(){
+ const total=historyItems.reduce((n,r)=>n+r.count,0)
+ return panel('03　首页 → 清理记录',header('清理记录')+`
+ <div class="well log-summary">
+ <div><small>清理次数</small><b>${historyItems.length} 次</b></div>
+ <div><small>已退出实例</small><b>${total} 个</b></div>
+ </div>
+ <div class="line"><h2>最近记录</h2><small>宿主净下降</small></div>
+ <div class="ranked">${historyItems.length?historyItems.map(r=>`<div class="line entry">
+ <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${samples.find(s=>s.app===r.title)?.icon||'M5 12l4 4L19 6'}"/></svg></span>
+ <div class="grow"><b>${r.title} · ${r.owner}</b><small>${r.time} · 已退出 ${r.count} 个实例</small></div><b>${mb(r.delta)}</b></div>`).join(''):'<div class="quiet"><b>暂无清理记录</b><small>完成清理后，可在这里查看复测结果。</small></div>'}</div>
+ <small class="end">净下降按每次清理前后的宿主内存占用差值计算，也可能受同期其他任务影响。</small>`)
+}
+function nameOf(r,i){return r.names?.[i]||r.app+' · '+(r===samples[1]?'会话':'实例')+' '+(i+1)}
+function selected(){return current.sizes.filter((_,i)=>chosen[i])}
+function syncSelection(){
+ const inputs=[...document.querySelectorAll('.choice input')]
+ chosen=inputs.map(input=>input.checked)
+ const n=chosen.filter(Boolean).length, count=inputs.length
+ document.querySelector('#selected-count').textContent=`已选 ${n} / ${count}`
+ document.querySelector('#selected-size').textContent=`所选占用 ${mb(sum(selected()))}`
+ const selectedButton=document.querySelector('#stop-selected')
+ selectedButton.disabled=n===0
+ selectedButton.textContent=n?`停止所选（${n}）`:'停止所选'
+}
+function prepare(){
+ if(mode==='home'){current=pending[0]}
+ syncSelection()
+}
+function pick(r=current){
+ if(!r)return panel('03　处理状态',header('本次检查')+'<div class="quiet">暂无待处理建议</div>')
+ return panel('02　首页 → 单项详情',`<div class="line head"><button class="back" onclick="back()">‹ 返回</button>单项详情<small>${r.approved?'已授权':'待确认'}</small></div>
+ <div><h1>${r.title}</h1><small>${r.owner} · ${r.app} × ${r.sizes.length}　合计 ${mb(sum(r.sizes))}</small></div>
+ <div class="sub">${r.reason}</div>
+ <div class="line"><h2>实例列表（${r.sizes.length}）</h2></div>
+ <div class="ranked instances">${r.sizes.map((size,i)=>`<label class="choice"><input type="checkbox" onchange="prepare()"><div class="grow"><b>${nameOf(r,i)}</b><small>PID ${6321+(r.ids?.[i]??(samples.indexOf(r)*10+i))}</small></div><b>${mb(size)}</b></label>`).join('')}</div>
+ <div class="note">${r.risk}</div>
+ <div class="end"><div class="line" aria-live="polite"><b id="selected-count">已选 0 / ${r.sizes.length}</b><small id="selected-size">所选占用 0 MB</small></div><div class="actions" style="margin-top:10px"><button id="stop-selected" disabled onclick="reviewStop('selected')">停止所选</button><button id="stop-all" class="stop" onclick="reviewStop('all')">全部停止（${r.sizes.length}）</button></div></div>
+ <dialog aria-labelledby="stop-title" aria-describedby="impact">
+ <h2 id="stop-title"></h2><div id="scope"></div><div id="targets"></div><p id="impact">${r.risk}</p>
+ <div class="actions"><button autofocus onclick="this.closest('dialog').close()">取消</button><button class="danger" onclick="confirmStop()">确认停止</button></div>
+ </dialog>`)
+}
+let reviewed=[]
+function reviewStop(scope){
+ prepare()
+ const dlg=document.querySelector('dialog')
+ const all=scope==='all'
+ if(!all&&(scope!=='selected'||!chosen.some(Boolean)))return
+ reviewed=all?current.sizes.map(()=>true):chosen.slice()
+ const sizes=current.sizes.filter((_,i)=>reviewed[i])
+ const unchecked=current.sizes.length-selected().length
+ dlg.querySelector('h2').textContent=`确认停止${all?'全部':'所选'} ${sizes.length} 个实例？`
+ dlg.querySelector('#scope').textContent=`${current.owner} · ${current.app}　占用 ${mb(sum(sizes))}`
+ dlg.querySelector('#targets').textContent=all?(unchecked&&selected().length?`包含未勾选的 ${unchecked} 个实例`:'仅限当前建议中的实例'):current.sizes.map((_,i)=>reviewed[i]?nameOf(current,i):null).filter(Boolean).join('、')
+ dlg.querySelector('.danger').textContent=`确认停止 ${sizes.length} 个`
+ dlg.showModal()
+ const frame=dlg.parentElement.getBoundingClientRect()
+ dlg.style.left=Math.max(0,Math.min(innerWidth-dlg.offsetWidth,frame.x+(frame.width-dlg.offsetWidth)/2))+'px'
+ dlg.style.top=Math.max(0,Math.min(innerHeight-dlg.offsetHeight,frame.y+(frame.height-dlg.offsetHeight)/2))+'px'
+}
+function confirmStop(){
+ const dlg=document.querySelector('dialog[open]')
+ if(!dlg||!reviewed.some(Boolean))return
+ chosen=reviewed.slice()
+ dlg.close()
+ execute()
+}
+function quick(){current=pending.find(r=>r.approved);if(!current)return;chosen=current.sizes.map(()=>true);execute(true)}
+function execute(quickMode=false){
+ if(!pending.includes(current)||!selected().length||(quickMode&&!current.approved))return
+ const left=current.sizes.map((size,i)=>({size,name:nameOf(current,i),id:current.ids?.[i]??(samples.indexOf(current)*10+i)})).filter((_,i)=>!chosen[i])
+ pending=pending.filter(r=>r!==current)
+ if(left.length>1)pending.push({...current,sizes:left.map(x=>x.size),names:left.map(x=>x.name),ids:left.map(x=>x.id)})
+ historyItems.unshift({title:current.app,owner:current.owner,count:selected().length,delta:Math.max(0,sum(selected())-30),time:'今天 10:25'})
+ cleaned=true;go('done')
+}
+function result(){
+ return panel('模拟复测结果',header(current.title)+`<h1>已停止 ${selected().length} 个实例</h1>
+ <div class="well"><small>宿主净下降</small><h1>${mb(historyItems[0].delta)}</h1></div>
+ <div class="ranked">${current.sizes.map((v,i)=>`<div class="line instance">${nameOf(current,i)}<b>${chosen[i]?'已退出':'保留'}</b></div>`).join('')}</div>
+ <div class="note">仅模拟清理和复测，未操作本机进程。</div>
+ <div class="end actions"><button onclick="go('records')">清理记录</button><button class="primary" onclick="go('home')">返回首页</button></div>`)
+}
+function header(t){return `<div class="line head"><button class="back" onclick="go('home')">‹ 首页</button>${t}<span style="width:50px"></span></div>`}
+const processGB=32.4
+const hosts=[
+ ['Codex',8.4,true],['Cursor',5.2,true],['Safari',4.6],['BrowserOS',3.1,true],
+ ['Xcode',1.8],['Figma',1.4],['Music',1.2],['Mail',1],['Preview',0.8],
+ ['Notes',0.6],['Calendar',0.4]
+].sort((a,b)=>b[1]-a[1])
+function category(ai){
+ const rows=ai?hosts.filter(row=>row[2]):hosts.slice(0,10)
+ const gb=rows.reduce((sum,row)=>sum+row[1],0)
+ return {rows,label:ai?'AI 专项':'Top 10 应用',total:gb.toFixed(1),share:(gb/processGB*100).toFixed(1)+'%'}
+}
+function shortcut(ai){
+ const {label,total,share}=category(ai)
+ return `<button onclick="go('${ai?'ai':'top'}')"><span>${label}<small>${share} · ${total} GB</small></span></button>`
+}
+function home(){
+
+ return panel('01　首页',`<div class="line head"><span class="group"><i class="dot"></i>Headroom</span><small>${cleaned?'待重新采样':'采样于 10:24:08'}</small></div>
+ <section class="well overview">
+ <h2>状态</h2>
+ <div class="line"><div><h1>${cleaned?'等待更新':'内存压力正常'}</h1><small>${cleaned?'以下为清理前的快照':'当前无需为缓解压力而清理'}</small></div>
+ <div class="dial"><b>51%</b><small>进程占比</small></div></div>
+ <div class="line"><span><b class="big">32.4</b> GB 进程实占</span><small>物理内存 64 GB</small></div>
+ <div class="track"><i style="width:50.625%;background:var(--c-app-grad)"></i><i style="width:12.5%;background:var(--c-wired)"></i><i style="width:10%;background:var(--c-pool)"></i><i style="flex:1;background:var(--c-cache)"></i></div>
+ <div class="grid">${['进程实占　32.4 GB','锁定与压缩　8.0 GB','未归因差额　6.4 GB','其余空间　16.2 GB'].map((x,i)=>`<div><i class="dot" style="background:var(--c-${['app','wired','pool','cache'][i]})"></i>${x}</div>`).join('')}</div>
+ <small>占全机进程实占的比例</small><div class="actions shortcuts">
+   ${shortcut(false)}${shortcut(true)}
+ </div></section>
+ ${summary()}`)
+}
+function apps(ai){
+ const {rows,label,total,share}=category(ai)
+ return panel((ai?'03':'02')+'　首页 → '+label,header(label)+`<div class="well"><small>${cleaned?'清理前快照 · ':''}${ai?'AI 应用':'排名前 10 的应用'}合计</small><div><b class="big">${total}</b> GB</div><small>占全机进程实占 ${processGB} GB 的 ${share}</small></div>
+ <div class="ranked" tabindex="0">${rows.map(([name,v],i)=>`<div class="group appitem"><span class="mark">${i+1}</span><div class="grow"><div class="line"><b>${name}</b>${v.toFixed(1)} GB</div><div class="bar"><i style="width:${v/processGB*100}%"></i></div></div></div>`).join('')}</div>
+ <div class="end sub">按宿主汇总子进程。两类应用有重叠，占比不可相加。</div>`)
+}
+function panel(title,content){
+ return `<section class="popover-column"><div class="caption">${title}</div>
+ <div class="sim-menubar-pill"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" opacity=".3"/><path d="M8 2a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>${cleaned?'—':processGB.toFixed(1)+' GB'}</div>
+ <div class="popover-beak"></div><div class="nspopover-frame">${content}</div></section>`
+}
+function renderStage(){
+ const screens={home,top:()=>apps(false),ai:()=>apps(true),records,pick,done:result}
+ document.getElementById('stage-wrap').innerHTML=gallery&&mode==='home'?home()+pick(pending[0])+records():screens[mode]()
+ if(mode==='home')document.querySelector('.items').scrollTop=listOffset
+ document.getElementById('layout').textContent=gallery?'单屏模式':'并排预览'
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(document.querySelector('.note-drawer.open')) toggleNotes();else back()}})
+  const NOTE_KEY = "headroom_review_020_f";
+  function toggleNotes() { document.getElementById("note-drawer").classList.toggle("open"); }
+  function saveNotes() {
+    try {
+      localStorage.setItem(NOTE_KEY, document.getElementById("note-area").value);
+      document.getElementById("note-status").textContent = "(已自动保存)";
+    } catch (e) {}
+  }
+  function exportNotes() {
+    const blob = new Blob([document.getElementById("note-area").value], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "headroom-prototype-notes.txt";
+    a.click();
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    try {
+      const saved = localStorage.getItem(NOTE_KEY);
+      if (saved) document.getElementById("note-area").value = saved;
+    } catch (e) {}
+    resetView();
+  });
+</script>
+</body>
+</html>

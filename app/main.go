@@ -3,8 +3,8 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"embed"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -43,7 +44,7 @@ func resolveAppVersion() string {
 			return "v" + v
 		}
 	}
-	return "v0.1.2"
+	return "dev"
 }
 
 func resolveEngineScript() string {
@@ -74,23 +75,66 @@ func resolveEngineScript() string {
 	return "engine/inspect_memory.py"
 }
 
+type usageGroup struct {
+	Processes []struct {
+		PID         int      `json:"pid"`
+		Name        string   `json:"name"`
+		FootprintMB *float64 `json:"footprint_mb"`
+	} `json:"processes"`
+	Name        string  `json:"name"`
+	FootprintMB float64 `json:"footprint_mb"`
+	RootPIDs    []int   `json:"root_pids"`
+}
+type applicationUsage struct {
+	Top        []usageGroup `json:"top"`
+	AI         []usageGroup `json:"ai"`
+	MeasuredMB *float64     `json:"measured_total_mb"`
+	Missing    int          `json:"missing_count"`
+}
+type processContext struct {
+	PID         int      `json:"pid"`
+	ParentPID   int      `json:"parent_pid"`
+	Directory   *string  `json:"directory"`
+	Ports       []string `json:"ports"`
+	Elapsed     string   `json:"elapsed"`
+	FootprintMB *float64 `json:"footprint_mb"`
+}
+type historyEvent struct {
+	ID          string   `json:"id"`
+	Timestamp   string   `json:"timestamp"`
+	TargetHost  string   `json:"target_host"`
+	Measurement string   `json:"measurement"`
+	HostDeltaMB *float64 `json:"host_delta_mb"`
+	Count       *int     `json:"processes_cleaned"`
+	Status      string   `json:"status"`
+}
 type lifetimeStats struct {
-	TotalEvents              int     `json:"total_events"`
-	LifetimeFootprintGB      float64 `json:"lifetime_footprint_gb"`
-	LifetimeFootprintMB      float64 `json:"lifetime_footprint_mb"`
-	LifetimeRssMB            float64 `json:"lifetime_rss_mb"`
-	LifetimeProcessesCleaned int     `json:"lifetime_processes_cleaned"`
-	LifetimePortsFreed       int     `json:"lifetime_ports_freed"`
-	SignatureCount           int     `json:"signature_count"`
+	UnknownEvents            int            `json:"unknown_events"`
+	Recent                   []historyEvent `json:"recent_events"`
+	Legacy                   int            `json:"legacy_events"`
+	Unavailable              bool           `json:"history_unavailable"`
+	TotalEvents              int            `json:"total_events"`
+	LifetimeFootprintGB      float64        `json:"lifetime_footprint_gb"`
+	LifetimeFootprintMB      float64        `json:"lifetime_footprint_mb"`
+	LifetimeRssMB            float64        `json:"lifetime_rss_mb"`
+	LifetimeProcessesCleaned int            `json:"lifetime_processes_cleaned"`
+	LifetimePortsFreed       int            `json:"lifetime_ports_freed"`
+	SignatureCount           int            `json:"signature_count"`
 }
 
 type systemMemory struct {
+	Breakdown struct {
+		Used            *float64 `json:"used_gb"`
+		WiredCompressed *float64 `json:"wired_compressed_gb"`
+		Cache           *float64 `json:"cache_gb"`
+	} `json:"breakdown"`
+	Pressure       string  `json:"pressure"`
 	TotalRamGB     float64 `json:"total_ram_gb"`
 	ReportedUsedGB float64 `json:"reported_used_gb"`
 	AppMemoryGB    float64 `json:"app_memory_gb"`
 	WiredGB        float64 `json:"wired_gb"`
 	CachedFilesGB  float64 `json:"cached_files_gb"`
-	FreePercentage int     `json:"free_percentage"`
+	FreePercentage *int    `json:"free_percentage"`
 	CompressedMB   float64 `json:"compressed_mb"`
 }
 
@@ -128,18 +172,35 @@ type topTree struct {
 	IconDataURL  string     `json:"icon_data_url,omitempty"`
 }
 
-type finding struct {
-	SignatureID string   `json:"signature_id"`
-	Title       string   `json:"title"`
-	Severity    string   `json:"severity"`
-	Confidence  string   `json:"confidence"`
-	FootprintMB float64  `json:"footprint_mb"`
-	RssMB       float64  `json:"rss_mb"`
-	PIDs        []int    `json:"pids"`
-	CWD         string   `json:"cwd"`
+type decisionUnit struct {
+	PID         int      `json:"pid"`
+	Members     []int    `json:"members"`
+	HostPID     int      `json:"host_pid"`
+	Host        string   `json:"host"`
+	Directory   *string  `json:"directory"`
 	Ports       []string `json:"ports"`
-	Etime       string   `json:"etime"`
-	Advice      string   `json:"advice"`
+	Elapsed     string   `json:"elapsed"`
+	FootprintMB *float64 `json:"footprint_mb"`
+	Blocked     bool     `json:"blocked"`
+}
+
+type finding struct {
+	Decision             string           `json:"decision"`
+	Units                []decisionUnit   `json:"units"`
+	Question             string           `json:"question_for_user"`
+	Context              []processContext `json:"instance_context"`
+	RequiresConfirmation *bool            `json:"requires_user_confirmation"`
+	SignatureID          string           `json:"signature_id"`
+	Title                string           `json:"title"`
+	Severity             string           `json:"severity"`
+	Confidence           string           `json:"confidence"`
+	FootprintMB          float64          `json:"footprint_mb"`
+	RssMB                float64          `json:"rss_mb"`
+	PIDs                 []int            `json:"pids"`
+	CWD                  string           `json:"cwd"`
+	Ports                []string         `json:"ports"`
+	Etime                string           `json:"etime"`
+	Advice               string           `json:"advice"`
 }
 
 type mcpAudit struct {
@@ -162,8 +223,15 @@ type hostReclaimItem struct {
 }
 
 type reclaimResult struct {
-	ReclaimedFootprintMB float64 `json:"reclaimed_footprint_mb"`
-	TerminatedPIDs       []int   `json:"terminated_pids"`
+	Status               string   `json:"status"`
+	PendingSignatures    []string `json:"pending_signatures,omitempty"`
+	HostDeltaMB          *float64 `json:"host_delta_mb"`
+	LedgerStatus         string   `json:"ledger_status"`
+	Skipped              []int    `json:"skipped_pids"`
+	Survived             []int    `json:"survived_pids"`
+	TerminatedOriginalMB *float64 `json:"terminated_original_mb"`
+	ReclaimedFootprintMB *float64 `json:"reclaimed_footprint_mb"`
+	TerminatedPIDs       []int    `json:"terminated_pids"`
 }
 
 const (
@@ -341,6 +409,8 @@ type aiEcosystemTelemetry struct {
 }
 
 type guardianReport struct {
+	ValidUntil              int64                 `json:"valid_until"`
+	Applications            applicationUsage      `json:"application_usage"`
 	LifetimeStats           lifetimeStats         `json:"lifetime_stats"`
 	SystemMemory            systemMemory          `json:"system_memory"`
 	TotalProcessFootprintGB float64               `json:"total_process_footprint_gb"`
@@ -362,27 +432,73 @@ type GuardianService struct {
 }
 
 func (g *GuardianService) Scan() (*guardianReport, error) {
-	return g.app.runEngineCommand("--fast", "--json")
+	s := g.app
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	return s.snapshot()
 }
 
-func (g *GuardianService) Reclaim(sigID string) (*guardianReport, error) {
-	return g.app.runEngineCommand("--fast", "--reclaim-sigs", sigID, "--json")
-}
-
-func (g *GuardianService) ReclaimPIDs(pidsCSV string) (*guardianReport, error) {
-	return g.app.runEngineCommand("--fast", "--reclaim-pids", pidsCSV, "--json")
-}
-
-func (g *GuardianService) ToggleMCP(toolName string, mcpName string, enable bool, killPIDsCSV string) (*guardianReport, error) {
-	flag := "--disable-mcp"
-	if enable {
-		flag = "--enable-mcp"
+// Only the last displayed scan can authorize a selection. The engine independently
+// reconstructs the decision from a fresh process tree before sending any signal.
+func (s *guardianApp) snapshot(args ...string) (*guardianReport, error) {
+	s.decisions = nil
+	started := time.Now()
+	r, err := s.runEngineCommand(append([]string{"--fast", "--json", "--panel"}, args...)...)
+	if err != nil {
+		return nil, err
 	}
-	spec := fmt.Sprintf("%s:%s", toolName, mcpName)
-	if !enable && killPIDsCSV != "" {
-		return g.app.runEngineCommand("--fast", flag, spec, "--reclaim-pids", killPIDsCSV, "--json")
+	s.validUntil = started.Add(90 * time.Second)
+	r.ValidUntil = s.validUntil.UnixMilli()
+	s.decisions = r.Findings
+	return r, nil
+}
+
+func reviewedRequest(findings []finding, token, csv string) (string, error) {
+	invalid := fmt.Errorf("选择已变化，请重新采样")
+	if len(token) != 64 || len(csv) > 8192 {
+		return "", invalid
 	}
-	return g.app.runEngineCommand("--fast", flag, spec, "--json")
+	var match *finding
+	for i := range findings {
+		if findings[i].Decision == token {
+			if match != nil {
+				return "", invalid
+			}
+			match = &findings[i]
+		}
+	}
+	if match == nil || match.RequiresConfirmation == nil || !*match.RequiresConfirmation {
+		return "", invalid
+	}
+	allowed := map[string]bool{}
+	for _, u := range match.Units {
+		if !u.Blocked && u.PID > 1 {
+			allowed[strconv.Itoa(u.PID)] = true
+		}
+	}
+	for _, id := range strings.Split(csv, ",") {
+		if !allowed[id] {
+			return "", invalid
+		}
+		delete(allowed, id)
+	}
+	return token + ":" + csv, nil
+}
+
+func (g *GuardianService) StopReviewed(token, csv string) (*guardianReport, error) {
+	s := g.app
+	if !s.scanMu.TryLock() {
+		return nil, fmt.Errorf("正在采样或执行")
+	}
+	defer s.scanMu.Unlock()
+	if !time.Now().Before(s.validUntil) {
+		return nil, fmt.Errorf("采样已过期")
+	}
+	request, err := reviewedRequest(s.decisions, token, csv)
+	if err != nil {
+		return nil, err
+	}
+	return s.snapshot("--reviewed", request)
 }
 
 func (g *GuardianService) GetSettings() (*themeState, error) {
@@ -405,6 +521,9 @@ func (g *GuardianService) Quit() {
 }
 
 type guardianApp struct {
+	scanMu       sync.Mutex
+	decisions    []finding
+	validUntil   time.Time
 	win          *mygo.Window
 	tray         *mygo.Tray
 	quitting     bool
@@ -412,8 +531,6 @@ type guardianApp struct {
 	settingsMu   sync.Mutex
 	settings     userSettings
 	settingsPath string
-	iconMu       sync.Mutex
-	iconCache    map[string]string
 }
 
 func (s *guardianApp) initSettings() {
@@ -482,7 +599,7 @@ func (s *guardianApp) pushThemeToFrontend() {
 	if err != nil {
 		return
 	}
-	_, _ = s.win.Page().Eval(fmt.Sprintf("window.onNativeThemeUpdated && window.onNativeThemeUpdated(%s)", string(raw)))
+	s.notifyPage(fmt.Sprintf("window.onNativeThemeUpdated && window.onNativeThemeUpdated(%s)", string(raw)))
 }
 
 func findPythonBin() string {
@@ -494,34 +611,11 @@ func findPythonBin() string {
 	return "python3"
 }
 
-func (s *guardianApp) resolveIconDataURL(bundlePath string) string {
-	if bundlePath == "" {
-		return ""
-	}
-	s.iconMu.Lock()
-	if s.iconCache == nil {
-		s.iconCache = make(map[string]string)
-	}
-	if cached, ok := s.iconCache[bundlePath]; ok {
-		s.iconMu.Unlock()
-		return cached
-	}
-	s.iconMu.Unlock()
-
-	pngBytes, err := mygo.Shell.FileIcon(bundlePath, 64)
-	dataURL := ""
-	if err == nil && len(pngBytes) > 0 {
-		dataURL = "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngBytes)
-	}
-	s.iconMu.Lock()
-	s.iconCache[bundlePath] = dataURL
-	s.iconMu.Unlock()
-	return dataURL
-}
-
 func (s *guardianApp) runEngineCommand(extraArgs ...string) (*guardianReport, error) {
 	args := append([]string{resolveEngineScript()}, extraArgs...)
-	cmd := exec.Command(findPythonBin(), args...)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, findPythonBin(), args...)
 	cmd.Env = append(os.Environ(), "PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 	out, err := cmd.Output()
 	if err != nil {
@@ -531,20 +625,6 @@ func (s *guardianApp) runEngineCommand(extraArgs ...string) (*guardianReport, er
 	if err := json.Unmarshal(out, &parsed); err != nil {
 		return nil, err
 	}
-	for i := range parsed.TopTrees {
-		bp := parsed.TopTrees[i].BundlePath
-		if bp == "" && strings.HasPrefix(parsed.TopTrees[i].ActualEngine, "/") {
-			bp = "/System/Library/CoreServices/Finder.app"
-			parsed.TopTrees[i].ActualEngine = "macOS Core Services"
-		}
-		parsed.TopTrees[i].IconDataURL = s.resolveIconDataURL(bp)
-	}
-	if parsed.AIEcosystemTelemetry != nil {
-		for i := range parsed.AIEcosystemTelemetry.ActiveAIHosts {
-			bp := parsed.AIEcosystemTelemetry.ActiveAIHosts[i].BundlePath
-			parsed.AIEcosystemTelemetry.ActiveAIHosts[i].IconDataURL = s.resolveIconDataURL(bp)
-		}
-	}
 	parsed.SampledAt = time.Now().Format("15:04:05")
 	parsed.AppVersion = resolveAppVersion()
 	s.updateTrayFromReport(&parsed)
@@ -552,18 +632,40 @@ func (s *guardianApp) runEngineCommand(extraArgs ...string) (*guardianReport, er
 }
 
 func formatTrayTitle(footprintGB float64) string {
-	return fmt.Sprintf("%.1fG", math.Max(0, footprintGB))
+	return fmt.Sprintf("%.1f GB", math.Max(0, footprintGB))
 }
 
 func (s *guardianApp) updateTrayFromReport(r *guardianReport) {
 	if s.tray == nil || r == nil {
 		return
 	}
-	totalRAM := math.Max(16.0, r.SystemMemory.TotalRamGB)
-	ratio := math.Min(0.95, math.Max(0.12, r.TotalProcessFootprintGB/totalRAM))
+	if r.LibprocSampledCount == 0 {
+		s.tray.SetTitle("— GB")
+		s.tray.SetIcon(trayGaugeIcon(0), true)
+		s.tray.SetToolTip("Headroom · 暂无有效采样")
+		return
+	}
+	totalRAM := r.SystemMemory.TotalRamGB
+	ratio := 0.0
+	if totalRAM > 0 {
+		ratio = math.Min(1, math.Max(0, r.TotalProcessFootprintGB/totalRAM))
+	}
 	s.tray.SetIcon(trayGaugeIcon(ratio), true)
 	s.tray.SetTitle(formatTrayTitle(r.TotalProcessFootprintGB))
-	s.tray.SetToolTip(fmt.Sprintf("Headroom %s — 进程实占 %.2f GB (%.0f%%) · 累计已省 %.2f GB", resolveAppVersion(), r.TotalProcessFootprintGB, (r.TotalProcessFootprintGB/totalRAM)*100, r.LifetimeStats.LifetimeFootprintGB))
+	s.tray.SetToolTip(fmt.Sprintf("Headroom %s · 已测进程实占 %.2f GB · %s", resolveAppVersion(), r.TotalProcessFootprintGB, r.SampledAt))
+}
+
+// Never await an unloaded WebView or a bridge round trip on the native callback.
+func (s *guardianApp) notifyPage(script string) {
+	if s.win == nil || s.win.Page() == nil {
+		return
+	}
+	page := s.win.Page()
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_, _ = page.EvalContext(ctx, script)
+	}()
 }
 
 func (s *guardianApp) show() {
@@ -571,6 +673,7 @@ func (s *guardianApp) show() {
 		return
 	}
 	s.win.Show()
+	s.notifyPage("window.onPanelShown?.()")
 }
 
 func (s *guardianApp) toggle() {
@@ -580,7 +683,7 @@ func (s *guardianApp) toggle() {
 	if s.win.IsVisible() {
 		s.win.Hide()
 	} else {
-		s.win.Show()
+		s.show()
 	}
 }
 
@@ -591,7 +694,7 @@ func (s *guardianApp) ready() {
 
 	var err error
 	s.tray, err = mygo.NewTray(mygo.TrayOptions{
-		Icon:            trayGaugeIcon(0.28),
+		Icon:            trayGaugeIcon(0),
 		IconIsTemplate:  true,
 		MonospacedTitle: false,
 		ToolTip:         "Headroom — 点击打开或收起面板",
@@ -599,7 +702,7 @@ func (s *guardianApp) ready() {
 	if err != nil {
 		log.Fatal("tray: ", err)
 	}
-	s.tray.SetTitle("28.6G")
+	s.tray.SetTitle("— GB")
 
 	s.win = mygo.NewFlyout(mygo.FlyoutOptions{
 		Tray:      s.tray,
@@ -624,21 +727,16 @@ func (s *guardianApp) ready() {
 	menu := mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "显示 / 隐藏 Headroom 面板", Click: func(*mygo.MenuItem, *mygo.Window) { s.toggle() }},
 		{Label: "偏好设置…", Click: func(*mygo.MenuItem, *mygo.Window) {
-			s.show()
-			if s.win != nil && s.win.Page() != nil {
-				_, _ = s.win.Page().Eval("window.openSettingsView && window.openSettingsView()")
-			}
+			s.win.Show()
+			s.notifyPage("window.openSettingsView?.()")
 		}},
 		mygo.Separator(),
-		{Label: "立即极速扫描 (libproc)", Click: func(*mygo.MenuItem, *mygo.Window) {
-			if s.win != nil && s.win.Page() != nil {
-				_, _ = s.win.Page().Eval("triggerRefresh()")
-			}
+		{Label: "重新采样", Click: func(*mygo.MenuItem, *mygo.Window) {
+			s.notifyPage("void window.triggerRefresh?.()")
 		}},
-		{Label: "一键安全释放冗余", Click: func(*mygo.MenuItem, *mygo.Window) {
-			if s.win != nil && s.win.Page() != nil {
-				_, _ = s.win.Page().Eval("triggerReclaim('ALL')")
-			}
+		{Label: "查看建议", Click: func(*mygo.MenuItem, *mygo.Window) {
+			s.win.Show()
+			s.notifyPage("window.openSuggestions?.()")
 		}},
 		mygo.Separator(),
 		{Role: mygo.RoleQuit},
@@ -655,7 +753,7 @@ func (s *guardianApp) ready() {
 		})
 	}
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { s.tray.Destroy() })
-	s.show()
+	s.win.Show()
 }
 
 // trayGaugeIcon draws an anti-aliased 32x32 Retina circular memory gauge (template icon for macOS MenuBar).

@@ -11,9 +11,11 @@ Supports:
 from __future__ import annotations
 import argparse
 import collections
+from concurrent.futures import ThreadPoolExecutor
 import ctypes
 import datetime
 import glob
+import hashlib
 import json
 import os
 import pathlib
@@ -22,6 +24,8 @@ import re
 import signal
 import subprocess
 import time
+import tempfile
+import fcntl
 import tomllib
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -37,7 +41,8 @@ class _RusageInfoV4(ctypes.Structure):
         ("ri_wired_size", ctypes.c_uint64),
         ("ri_resident_size", ctypes.c_uint64),
         ("ri_phys_footprint", ctypes.c_uint64),
-        ("pad", ctypes.c_uint64 * 36),
+        ("ri_proc_start_abstime", ctypes.c_uint64),
+        ("pad", ctypes.c_uint64 * 35),
     ]
 
 
@@ -48,15 +53,12 @@ except Exception:
     _LIBPROC = None
 
 
-def read_libproc_footprint_mb(pid: int) -> Optional[float]:
-    """Read kernel ri_phys_footprint in microseconds via libproc (works for all same-UID processes)."""
-    if _LIBPROC is None:
-        return None
+def process_sample(pid):
+    """Use a single kernel snapshot for process birth and physical footprint."""
     info = _RusageInfoV4()
-    ret = _LIBPROC.proc_pid_rusage(pid, 4, ctypes.byref(info))
-    if ret == 0:
-        return round(info.ri_phys_footprint / (1024.0 * 1024.0), 1)
-    return None
+    if _LIBPROC is not None and _LIBPROC.proc_pid_rusage(pid, 4, ctypes.byref(info)) == 0:
+        return round(info.ri_phys_footprint / (1024.0 * 1024.0), 1), info.ri_proc_start_abstime
+    return None, None
 
 
 def parse_etime_seconds(etime: str) -> int:
@@ -100,6 +102,11 @@ def parse_top_mem_mb(mem_str: str) -> float:
 
 
 def get_system_memory() -> Dict[str, Any]:
+    try:
+        pressure = subprocess.check_output(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"],
+                                           text=True, stderr=subprocess.DEVNULL, timeout=1).strip()
+    except (OSError, subprocess.SubprocessError):
+        pressure = None
     total_gb = 0.0
     free_pct: Optional[int] = None
     compressed_mb = 0.0
@@ -107,6 +114,7 @@ def get_system_memory() -> Dict[str, Any]:
     wired_gb = 0.0
     cached_gb = 0.0
     reported_used_gb = 0.0
+    breakdown = {}
     try:
         raw = subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True).strip()
         total_gb = round(int(raw) / (1024 ** 3), 1)
@@ -119,7 +127,17 @@ def get_system_memory() -> Dict[str, Any]:
             m = re.match(r"^(.+?):\s+(\d+)\.", line)
             if m:
                 vals[m.group(1).strip()] = int(m.group(2))
-        ps = 16384
+        page_size = re.search(r"page size of (\d+) bytes", vm)
+        ps = int(page_size.group(1)) if page_size else os.sysconf("SC_PAGE_SIZE")
+        # Preserve incomplete samples separately from legacy CLI numeric defaults.
+        if ps > 0:
+            if {"Pages wired down", "Pages occupied by compressor"} <= vals.keys():
+                breakdown["wired_compressed_gb"] = (vals["Pages wired down"] + vals["Pages occupied by compressor"]) * ps / 2**30
+            if {"File-backed pages", "Pages purgeable"} <= vals.keys():
+                breakdown["cache_gb"] = (vals["File-backed pages"] + vals["Pages purgeable"]) * ps / 2**30
+            if ("wired_compressed_gb" in breakdown and {"Anonymous pages", "Pages purgeable"} <= vals.keys()
+                    and vals["Anonymous pages"] >= vals["Pages purgeable"]):
+                breakdown["used_gb"] = (vals["Anonymous pages"] - vals["Pages purgeable"]) * ps / 2**30 + breakdown["wired_compressed_gb"]
         anon = vals.get("Anonymous pages", 0) * ps / (1024 ** 3)
         purge = vals.get("Pages purgeable", 0) * ps / (1024 ** 3)
         wired = vals.get("Pages wired down", 0) * ps / (1024 ** 3)
@@ -133,7 +151,7 @@ def get_system_memory() -> Dict[str, Any]:
     except Exception:
         pass
     try:
-        mp = subprocess.check_output(["memory_pressure"], text=True, stderr=subprocess.DEVNULL)
+        mp = subprocess.check_output(["memory_pressure"], timeout=4, text=True, stderr=subprocess.DEVNULL)
         m_free = re.search(r"System-wide memory free percentage:\s*(\d+)%", mp)
         if m_free:
             free_pct = int(m_free.group(1))
@@ -141,11 +159,13 @@ def get_system_memory() -> Dict[str, Any]:
         pass
     return {
         "total_ram_gb": total_gb,
+        "breakdown": breakdown,
         "reported_used_gb": reported_used_gb,
         "app_memory_gb": app_mem_gb,
         "wired_gb": wired_gb,
         "cached_files_gb": cached_gb,
         "free_percentage": free_pct,
+        "pressure": {"1": "normal", "2": "warning", "4": "critical"}.get(pressure, "unknown"),
         "compressed_mb": compressed_mb,
     }
 
@@ -155,7 +175,9 @@ def compute_adaptive_strategy(sys_mem: Dict[str, Any]) -> Dict[str, Any]:
     ram_gb = sys_mem.get("total_ram_gb") or 16.0
     free_pct = sys_mem.get("free_percentage")
     if free_pct is None:
-        free_pct = 60
+        return {"mode": "UNKNOWN", "label": "压力数据不可用",
+                "reason": "无法取得系统空闲比例。", "policy": "仅作保守检查，不推断系统健康。",
+                "idle_multiplier": 1.0, "gpu_creep_threshold_mb": 1000.0}
 
     if free_pct >= 75 and ram_gb >= 64:
         return {
@@ -342,8 +364,9 @@ def collect_processes(fast_only: bool = False) -> Tuple[Dict[int, Dict[str, Any]
             continue
         etime, args = parts[4], parts[5]
         comm = args.split(" --")[0].split()[0] if args else ""
-        fp_mb = read_libproc_footprint_mb(pid)
-        if fp_mb is not None:
+        fp_mb, birth = process_sample(pid)
+        footprint_known = fp_mb is not None
+        if footprint_known:
             libproc_hits += 1
         else:
             fp_mb = 0.0
@@ -355,6 +378,8 @@ def collect_processes(fast_only: bool = False) -> Tuple[Dict[int, Dict[str, Any]
             "ppid": ppid,
             "rss_mb": round(rss_kb / 1024.0, 1),
             "footprint_mb": fp_mb,
+            "footprint_known": footprint_known,
+            "birth": birth,
             "cpu": cpu,
             "etime": etime,
             "elapsed_sec": parse_etime_seconds(etime),
@@ -382,23 +407,37 @@ def collect_processes(fast_only: bool = False) -> Tuple[Dict[int, Dict[str, Any]
     return procs, children, libproc_hits
 
 
+def ghost_origins(pids, sig_data):
+    """Read a bounded batch at a time. Retain only the first matching label per PID."""
+    markers = sig_data.get("env_ghost_markers", [])
+    origins = {}
+    if not markers:
+        return origins
+    for start in range(0, len(pids), 64):
+        batch = pids[start:start + 64]
+        try:
+            rows = subprocess.check_output(
+                ["ps", "eww", "-p", ",".join(map(str, batch)), "-o", "pid=,command="],
+                text=True, errors="replace", stderr=subprocess.DEVNULL, timeout=2,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        for row in rows.split("\n"):
+            fields = row.split(None, 1)
+            if len(fields) != 2 or not fields[0].isascii() or not fields[0].isdigit() or len(fields[0]) > 10:
+                continue
+            pid = int(fields[0])
+            if pid not in batch:
+                continue
+            for item in markers:
+                if any(m in fields[1] for m in item.get("markers", [])):
+                    origins[pid] = str(item["agent"])
+                    break
+    return origins
+
+
 def detect_ghost_agent_from_env(pid: int, sig_data: Dict[str, Any]) -> Optional[str]:
-    """Reaper technique: inspect process environment markers when parent chain is broken (PPID=1)."""
-    markers_cfg = sig_data.get("env_ghost_markers", [])
-    if not markers_cfg:
-        return None
-    try:
-        out = subprocess.check_output(
-            ["ps", "eww", "-p", str(pid), "-o", "command="],
-            text=True,
-            stderr=subprocess.DEVNULL,
-        ).strip()
-        for item in markers_cfg:
-            if any(m in out for m in item.get("markers", [])):
-                return str(item["agent"])
-    except Exception:
-        pass
-    return None
+    return ghost_origins([pid], sig_data).get(pid)
 
 
 def inspect_fseventsd(procs: Dict[int, Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -491,39 +530,35 @@ def enrich_lsof_context(procs: Dict[int, Dict[str, Any]]) -> None:
     if not candidate_pids:
         return
 
-    for i in range(0, len(candidate_pids), 80):
-        chunk = ",".join(str(x) for x in candidate_pids[i : i + 80])
+    def query(options):
         try:
-            cwd_out = subprocess.check_output(
-                ["lsof", "-Pan", "-p", chunk, "-a", "-d", "cwd", "-Fn"],
-                text=True,
-                stderr=subprocess.DEVNULL,
+            return subprocess.check_output(
+                ["lsof", "-Pan", "-p", chunk, "-a", *options, "-Fn"],
+                timeout=3, text=True, errors="replace", stderr=subprocess.DEVNULL,
             ).splitlines()
-            cur_pid: Optional[int] = None
-            for line in cwd_out:
-                if line.startswith("p") and line[1:].isdigit():
-                    cur_pid = int(line[1:])
-                elif line.startswith("n") and cur_pid in procs:
-                    procs[cur_pid]["cwd"] = line[1:]
-        except Exception:
-            pass
+        except subprocess.CalledProcessError as error:
+            # A disappearing process can produce exit 1 with valid rows for other PIDs.
+            return (error.stdout or "").splitlines() if error.returncode == 1 else []
+        except (OSError, subprocess.TimeoutExpired):
+            return []
 
-        try:
-            port_out = subprocess.check_output(
-                ["lsof", "-Pan", "-p", chunk, "-a", "-iTCP", "-sTCP:LISTEN", "-Fn"],
-                text=True,
-                stderr=subprocess.DEVNULL,
-            ).splitlines()
-            cur_pid = None
-            for line in port_out:
-                if line.startswith("p") and line[1:].isdigit():
-                    cur_pid = int(line[1:])
-                elif line.startswith("n") and cur_pid in procs:
-                    port_str = line[1:]
-                    if port_str not in procs[cur_pid]["listen_ports"]:
-                        procs[cur_pid]["listen_ports"].append(port_str)
-        except Exception:
-            pass
+    # Both commands read the same PID set. Apply their results serially so no
+    # worker mutates process state, and never reuse a previous snapshot.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for start in range(0, len(candidate_pids), 1024):
+            batch = set(candidate_pids[start:start + 1024])
+            chunk = ",".join(map(str, sorted(batch)))
+            options = (["-d", "cwd"], ["-iTCP", "-sTCP:LISTEN"])
+            for is_port, lines in enumerate(pool.map(query, options)):
+                pid = None
+                for line in lines:
+                    if line.startswith("p"):
+                        pid = int(line[1:]) if line[1:].isdigit() else None
+                    elif line.startswith("n") and pid in batch:
+                        if not is_port:
+                            procs[pid]["cwd"] = line[1:]
+                        elif line[1:] not in procs[pid]["listen_ports"]:
+                            procs[pid]["listen_ports"].append(line[1:])
 
 
 def evaluate_signatures(
@@ -548,6 +583,8 @@ def evaluate_signatures(
         if la:
             fp_sum = round(sum(procs[x]["footprint_mb"] for x in sub_pids), 1)
             rss_sum = round(sum(procs[x]["rss_mb"] for x in sub_pids), 1)
+            for member in sub_pids:
+                procs[member]["managed"] = True
             if fp_sum >= 10 or rss_sum >= 20:
                 ports = sorted({pt for x in sub_pids for pt in procs[x]["listen_ports"]})
                 managed_daemons.append(
@@ -1007,7 +1044,7 @@ def classify_child_role(pid: int, root_pid: int, args: str, comm: str) -> Tuple[
         return "App 主进程 (核心窗口)", False
     low = args.lower()
     if "--type=gpu-process" in low:
-        return "GPU 纹理渲染进程 (可无感重建)", True
+        return "GPU 渲染进程", True
     if ("code helper (renderer)" in low or "cursor helper (renderer)" in low) and "--vscode-window-config=" not in args:
         return "独立 Webview / Markdown 预览沙箱", True
     if "--type=renderer" in low:
@@ -1034,6 +1071,114 @@ def classify_child_role(pid: int, root_pid: int, args: str, comm: str) -> Tuple[
         return "基础辅助服务 (Utility Service)", False
     base = os.path.basename(comm) if comm else "子进程"
     return base[:32], False
+
+
+def application_usage(procs, children, sig_data):
+    """Rank recognized app bundles before truncating. AI is an overlapping subset."""
+    aliases = sig_data.get("host_bundle_aliases", {})
+    groups = {}
+    seen = set()
+    for root in children.get(1, []):
+        if root not in procs:
+            continue
+        match = re.match(r"^((?:/System)?/Applications/[^/]+\.app)/Contents/", procs[root]["args"])
+        if not match:
+            continue
+        bundle = match.group(1)
+        alias = aliases.get(bundle, {})
+        key = read_bundle_info(bundle).get("bundle_id") or bundle
+        row = groups.setdefault(key, {"name": alias.get("actual_engine") or os.path.basename(bundle),
+                                      "footprint_mb": 0.0, "root_pids": [], "ai": False, "processes": []})
+        row["ai"] |= alias.get("role") in {"agent_host", "ai_ide", "agent_browser"}
+        row["root_pids"].append(root)
+        for pid in get_subtree_pids(root, children, procs):
+            if pid not in seen:
+                proc = procs[pid]
+                row["footprint_mb"] += proc["footprint_mb"]
+                role, _ = classify_child_role(pid, root, proc["args"], proc["comm"])
+                row["processes"].append({"pid": pid, "name": role,
+                                         "footprint_mb": proc["footprint_mb"] if proc.get("footprint_known", True) else None})
+                seen.add(pid)
+    for row in groups.values():
+        row["processes"] = sorted(row["processes"], key=lambda p: -(p["footprint_mb"] or 0))[:5]
+    rows = sorted(groups.values(), key=lambda r: (-r["footprint_mb"], r["name"]))
+    return {"top": rows[:10], "ai": [r for r in rows if r["ai"]],
+            "measured_total_mb": round(sum(p["footprint_mb"] for p in procs.values()), 1),
+            "missing_count": sum(not p.get("footprint_known", True) for p in procs.values())}
+
+
+def enrich_findings(findings, procs):
+    """Expose observed process context only. A working directory is not a session."""
+    for finding in findings:
+        contexts = []
+        for pid in dict.fromkeys(finding.get("pids", [])):
+            proc = procs.get(pid)
+            if not proc:
+                continue
+            cwd = proc.get("cwd")
+            contexts.append({"pid": pid, "parent_pid": proc["ppid"],
+                             "directory": os.path.basename(cwd) if cwd else None,
+                             "ports": proc.get("listen_ports", []), "elapsed": proc.get("etime"),
+                             "footprint_mb": proc["footprint_mb"] if proc.get("footprint_known", True) else None})
+        finding["instance_context"] = contexts
+
+
+def attach_decisions(findings, procs, children, managed):
+    """Bind a choice to a whole service or a specific matched process, never a row index alone."""
+    protected = {p for d in managed for p in d["pids"]}
+    chain = get_self_ancestor_chain(procs)
+    for f in findings:
+        sig = f["signature_id"]
+        pids = f["pids"]
+        if sig == "SIG-001":
+            groups = [(u["unit_root_pid"], u["subtree_pids"]) for u in f.get("instances", [])]
+        elif sig in {"SIG-002", "SIG-004", "SIG-005", "SIG-009"}:
+            members = set(pids)
+            groups = [(p, pids) for p in members if p in procs and procs[p]["ppid"] not in members]
+        else:
+            groups = [(p, [p]) for p in pids]
+        groups.sort(key=lambda item: item[0])
+        f["units"] = []
+        complete = (sig in {f"SIG-{i:03d}" for i in range(1, 11)}
+                    and f.get("requires_user_confirmation") is True
+                    and sorted(p for _, ids in groups for p in ids) == sorted(set(pids)))
+        identity = [sig]
+        for root, ids in groups:
+            if root not in ids or not all(p in procs for p in ids):
+                complete = False
+                continue
+            proc = procs[root]
+            host = find_root_ancestor(root, procs)
+            tree = set(get_subtree_pids(root, children, procs))
+            if not set(ids) <= tree or (sig in {"SIG-001","SIG-002","SIG-004","SIG-005","SIG-009"} and tree != set(ids)):
+                complete = False
+            observed = sorted(tree | {host})
+            blocked = any(is_pid_protected(p, procs, protected, chain) for p in tree)
+            blocked |= any(not procs[p].get("birth") for p in observed)
+            ports = sorted({pt for p in ids for pt in procs[p]["listen_ports"]})
+            cwd = proc.get("cwd") or f.get("cwd")
+            bundle = extract_app_bundle(procs[host]["args"])
+            name = os.path.basename(bundle or procs[host]["comm"]).removesuffix(".app")
+            identity.append([root, sorted(ids), cwd, ports, blocked,
+                             [(p, procs[p]["ppid"], procs[p].get("birth"), procs[p]["args"]) for p in observed]])
+            f["units"].append({"pid": root, "members": sorted(ids), "host_pid": host, "host": name,
+                               "directory": os.path.basename(cwd) if cwd and cwd != "unknown" else None,
+                               "ports": ports, "elapsed": proc.get("etime", ""), "blocked": blocked,
+                               "footprint_mb": round(sum(procs[p]["footprint_mb"] for p in ids), 1)
+                               if all(procs[p].get("footprint_known") for p in ids) else None})
+        f["decision"] = hashlib.sha256(json.dumps(identity).encode()).hexdigest() if complete and groups else ""
+
+
+def resolve_decision(findings, request):
+    token, _, selection = request.partition(":")
+    matches = [f for f in findings if token and f.get("decision") == token]
+    if len(matches) != 1 or not re.fullmatch(r"[0-9]{1,10}(,[0-9]{1,10})*", selection):
+        return []
+    ids = [int(i) for i in selection.split(",")]
+    units = [u for u in matches[0]["units"] if not u["blocked"] and u["pid"] in ids]
+    if sorted(u["pid"] for u in units) != sorted(ids):
+        return []
+    return [p for u in units for p in u["members"]]
 
 
 def summarize_top_trees(
@@ -1250,6 +1395,7 @@ def build_ai_ecosystem_telemetry(
     # Dimension 3: Orphan Ghost Processes (PPID=1 not in LaunchAgents, or Deleted CWD)
     ghost_items: List[Dict[str, Any]] = []
     dev_claimed = {x for u in dev_units.values() for x in u["pids"]}
+    candidates = {}
     for pid in children.get(1, []):
         if pid not in procs or pid in managed_pids or pid in dev_claimed:
             continue
@@ -1257,12 +1403,15 @@ def build_ai_ecosystem_telemetry(
             continue
         sub = get_subtree_pids(pid, children, procs)
         comb = " | ".join(procs[x]["args"] for x in sub).lower()
+        if any(ex in comb for ex in ["/system/", "/library/apple/", "crashpad", "memoryguardian", "headroom"]):
+            continue
+        candidates[pid] = (sub, any(k in comb for k in ["node ", "python", "uvx", "npx ", "esbuild", "vite"]))
+    origins = ghost_origins(list(candidates), sig_data)
+    for pid, (sub, is_dev) in candidates.items():
         cwd = procs[pid]["cwd"]
         cwd_deleted = bool(cwd and cwd.startswith(("/Users/", "/Volumes/", "/tmp/")) and not os.path.exists(cwd))
-        ghost_agent = detect_ghost_agent_from_env(pid, sig_data)
-        if cwd_deleted or ghost_agent or any(k in comb for k in ["node ", "python", "uvx", "npx ", "esbuild", "vite"]):
-            if any(ex in comb for ex in ["/system/", "/library/apple/", "crashpad", "memoryguardian", "headroom"]):
-                continue
+        ghost_agent = origins.get(pid)
+        if cwd_deleted or ghost_agent or is_dev:
             ghost_items.append(
                 {
                     "pid": pid,
@@ -1353,7 +1502,7 @@ def build_ai_ecosystem_telemetry(
             reclaimable_items.append(
                 {
                     "id": "gpu",
-                    "label": "GPU 渲染纹理缓存 (1秒无感重建·不关窗口)",
+                    "label": "GPU 渲染进程（停止可能中断渲染）",
                     "action_label": f"重置 GPU ({gpu_fp:.0f}M)",
                     "footprint_mb": round(gpu_fp, 1),
                     "pids": gpu_pids,
@@ -1532,16 +1681,39 @@ def is_pid_protected(
     p = procs[pid]
     args = p["args"]
     comm = p["comm"]
-    if pid in managed_daemon_pids:
+    if pid in managed_daemon_pids or p.get("managed"):
         return "已在 LaunchAgents 中注册的常驻后台服务"
     # Never kill a root .app main process (e.g. /Applications/Visual Studio Code.app/Contents/MacOS/Code)
-    if p["ppid"] == 1 and re.search(r"/Applications/[^/]+\.app/Contents/MacOS/[^/]+$", args.split(" --")[0]):
+    if p["ppid"] == 1 and re.search(r"/Applications/[^/]+\.app/Contents/", args):
         return "桌面宿主应用主进程 (禁止直接关闭用户整个应用窗口)"
     if args.startswith(("/System/", "/usr/sbin/", "/sbin/", "/usr/libexec/", "/Library/Apple/")):
         return "macOS 系统核心守护进程"
     if any(k in comm for k in ("WindowServer", "Finder", "Dock", "loginwindow", "launchd", "kernel_task")):
         return "macOS 关键图形/会话核心服务"
     return None
+
+
+def append_history_event(path, event):
+    """Serialize writers and replace only a valid ledger. Preserve damaged input."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_name(path.name + ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = json.loads(path.read_text()) if path.exists() else {"schema_version": "1.0.0", "events": []}
+        if not isinstance(data, dict) or not isinstance(data.get("events"), list):
+            raise ValueError("invalid history")
+        events = data["events"]
+        if not all(isinstance(e, dict) for e in events):
+            raise ValueError("invalid event")
+        event["id"] = f"EVT-{event['timestamp'][:10].replace('-', '')}-{len(events)+1:03d}"
+        events.append(event)
+        tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+        try:
+            with tmp:
+                json.dump(data, tmp, indent=2, ensure_ascii=False)
+                tmp.write("\n")
+            os.replace(tmp.name, path)
+        finally:
+            pathlib.Path(tmp.name).unlink(missing_ok=True)
 
 
 def execute_programmatic_reclaim(
@@ -1553,6 +1725,7 @@ def execute_programmatic_reclaim(
     history_path: pathlib.Path,
     dry_run: bool = False,
     record_ledger: bool = True,
+    reviewed: bool = False,
 ) -> Dict[str, Any]:
     """
     Deterministic, guardrail-enforced process reclamation:
@@ -1578,6 +1751,9 @@ def execute_programmatic_reclaim(
         else:
             approved_pids.append(pid)
 
+    if reviewed and (refused or not approved_pids or any(
+            not procs[p].get("birth") or process_sample(p)[1] != procs[p]["birth"] for p in approved_pids)):
+        return {"status": "identity_changed", "refused": refused}
     if not approved_pids:
         return {
             "status": "noop",
@@ -1586,19 +1762,6 @@ def execute_programmatic_reclaim(
             "reclaimed_footprint_mb": 0.0,
             "reclaimed_rss_mb": 0.0,
         }
-
-    # Snapshot before metrics
-    affected_roots = sorted({find_root_ancestor(pid, procs) for pid in approved_pids})
-    before_host_fp = 0.0
-    before_host_rss = 0.0
-    host_names: List[str] = []
-    for r_pid in affected_roots:
-        if r_pid in procs:
-            r_sub = get_subtree_pids(r_pid, children, procs)
-            before_host_fp += sum(procs[x]["footprint_mb"] for x in r_sub)
-            before_host_rss += sum(procs[x]["rss_mb"] for x in r_sub)
-            bundle = extract_app_bundle(procs[r_pid]["args"])
-            host_names.append(os.path.basename(bundle) if bundle else procs[r_pid]["comm"])
 
     direct_fp = round(sum(procs[x]["footprint_mb"] for x in approved_pids if x in procs), 1)
     direct_rss = round(sum(procs[x]["rss_mb"] for x in approved_pids if x in procs), 1)
@@ -1623,7 +1786,8 @@ def execute_programmatic_reclaim(
                 ["ps", "-p", str(pid), "-o", "args="], text=True, stderr=subprocess.DEVNULL
             ).strip()
             exp_pref = expected_args_prefix.get(pid, "")
-            if live_args and exp_pref and live_args.startswith(exp_pref):
+            if (live_args and exp_pref and live_args.startswith(exp_pref)
+                    and (not procs[pid].get("birth") or process_sample(pid)[1] == procs[pid]["birth"])):
                 os.kill(pid, signal.SIGTERM)
                 signaled_pids.append(pid)
         except Exception:
@@ -1632,65 +1796,111 @@ def execute_programmatic_reclaim(
     time.sleep(2.0)
 
     # Re-sample after 2.0s
-    procs_after, children_after, _ = collect_processes(fast_only=True)
+    try:
+        procs_after, children_after, _ = collect_processes(fast_only=True)
+        if 1 not in procs_after or os.getpid() not in procs_after:
+            raise ValueError("incomplete process snapshot")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        ledger_status = "not_recorded"
+        if record_ledger and reviewed and signaled_pids:
+            try:
+                append_history_event(history_path, {
+                    "measurement": "host_delta_v2", "status": "verification_unknown",
+                    "timestamp": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+                    "target_host": "复测失败", "processes_cleaned": None, "host_delta_mb": None,
+                })
+                ledger_status = "recorded"
+            except (OSError, ValueError):
+                ledger_status = "write_failed"
+        return {"status": "verification_unknown", "ledger_status": ledger_status, "signaled_pids": signaled_pids,
+                "refused": refused, "reclaimed_footprint_mb": None, "reclaimed_rss_mb": None}
     terminated_pids = [p for p in signaled_pids if p not in procs_after]
     survived_pids = [p for p in signaled_pids if p in procs_after]
 
-    after_host_fp = 0.0
-    after_host_rss = 0.0
-    for r_pid in affected_roots:
-        if r_pid in procs_after:
-            r_sub = get_subtree_pids(r_pid, children_after, procs_after)
-            after_host_fp += sum(procs_after[x]["footprint_mb"] for x in r_sub)
-            after_host_rss += sum(procs_after[x]["rss_mb"] for x in r_sub)
+    candidates = {pt for pid in terminated_pids for pt in procs[pid]["listen_ports"]}
+    freed_ports = []
+    if candidates:
+        try:
+            listeners = subprocess.check_output(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fn"],
+                                                timeout=3, text=True, stderr=subprocess.DEVNULL)
+            busy = {line.rsplit(":", 1)[-1] for line in listeners.splitlines() if line.startswith("n")}
+            if busy:
+                freed_ports = sorted(pt for pt in candidates if pt.rsplit(":", 1)[-1] not in busy)
+        except (OSError, subprocess.SubprocessError):
+            pass
 
-    terminated_direct_fp = round(sum(procs[x]["footprint_mb"] for x in terminated_pids if x in procs), 1)
-    terminated_direct_rss = round(sum(procs[x]["rss_mb"] for x in terminated_pids if x in procs), 1)
-    host_delta_fp = round(max(0.0, before_host_fp - after_host_fp), 1)
-    host_delta_rss = round(max(0.0, before_host_rss - after_host_rss), 1)
+    # Compare only hosts with confirmed exits, using the original immutable snapshot.
+    roots = sorted({find_root_ancestor(pid, procs) for pid in terminated_pids})
+    before_ids, after_ids = set(), set()
+    comparable = bool(roots)
+    host_names = []
+    for root in roots:
+        host = procs[root]
+        bundle = extract_app_bundle(host["args"])
+        host_names.append(os.path.basename(bundle) if bundle else host["comm"])
+        before = set(get_subtree_pids(root, children, procs))
+        after = set(get_subtree_pids(root, children_after, procs_after))
+        if (root not in procs_after or host.get("birth") != procs_after[root].get("birth") or host["args"] != procs_after[root]["args"]
+                or (before - after).intersection(procs_after)):
+            comparable = False
+        before_ids.update(before)
+        after_ids.update(after)
 
-    reclaimed_fp = max(terminated_direct_fp, host_delta_fp)
-    reclaimed_rss = max(terminated_direct_rss, host_delta_rss)
+    def measured(snapshot, ids, key):
+        if key == "footprint_mb" and any(not snapshot[i].get("footprint_known", True) for i in ids):
+            return None
+        return round(sum(snapshot[i][key] for i in ids), 1)
 
+    terminated_direct_fp = measured(procs, terminated_pids, "footprint_mb")
+    before_host_fp = measured(procs, before_ids, "footprint_mb") if comparable else None
+    after_host_fp = measured(procs_after, after_ids, "footprint_mb") if comparable else None
+    delta = None if None in (before_host_fp, after_host_fp) else round(before_host_fp - after_host_fp, 1)
+    reclaimed_fp = max(0.0, delta) if delta is not None else None
+    reclaimed_rss = max(0.0, round(measured(procs, before_ids, "rss_mb") -
+                                   measured(procs_after, after_ids, "rss_mb"), 1)) if comparable else None
+    skipped = sorted(set(approved_pids) - set(signaled_pids))
+    status = "completed" if terminated_pids and not (skipped or refused or survived_pids) else (
+        "partial" if terminated_pids else "not_terminated")
     ledger_event = None
-    if record_ledger and terminated_pids and reclaimed_fp > 0:
-        history_path.parent.mkdir(parents=True, exist_ok=True)
-        if history_path.exists():
-            try:
-                h_data = json.loads(history_path.read_text(encoding="utf-8"))
-            except Exception:
-                h_data = {"schema_version": "1.0.0", "events": []}
-        else:
-            h_data = {"schema_version": "1.0.0", "events": []}
-
+    ledger_status = "not_recorded"
+    if record_ledger and terminated_pids:
         now_dt = datetime.datetime.now().astimezone()
-        evt_idx = len(h_data.get("events", [])) + 1
-        evt_id = f"EVT-{now_dt.strftime('%Y%m%d')}-{evt_idx:03d}"
         ledger_event = {
-            "id": evt_id,
+            "measurement": "host_delta_v2",
+            "status": status,
+            "host_delta_mb": delta,
+            "terminated_original_mb": terminated_direct_fp,
             "timestamp": now_dt.isoformat(timespec="seconds"),
             "target_host": ", ".join(host_names) or "Background Processes",
             "signatures_triggered": triggered_sigs or ["MANUAL_PID_RECLAIM"],
-            "before_footprint_mb": round(before_host_fp, 1),
-            "after_footprint_mb": round(after_host_fp, 1),
+            "before_footprint_mb": before_host_fp,
+            "after_footprint_mb": after_host_fp,
             "reclaimed_footprint_mb": reclaimed_fp,
             "reclaimed_rss_mb": reclaimed_rss,
             "processes_cleaned": len(terminated_pids),
             "ports_freed": freed_ports,
             "summary": f"程序化回收 {len(terminated_pids)} 个进程 (命中签名: {','.join(triggered_sigs) or '指定PID'})",
         }
-        h_data.setdefault("events", []).append(ledger_event)
-        history_path.write_text(json.dumps(h_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        try:
+            append_history_event(history_path, ledger_event)
+            ledger_status = "recorded"
+        except (OSError, ValueError):
+            ledger_event = None
+            ledger_status = "write_failed"
 
     return {
-        "status": "completed",
+        "status": status,
+        "skipped_pids": skipped,
+        "host_delta_mb": delta,
+        "ledger_status": ledger_status,
+        "terminated_original_mb": terminated_direct_fp,
         "signaled_pids": signaled_pids,
         "terminated_pids": terminated_pids,
         "survived_pids": survived_pids,
         "refused": refused,
         "ports_freed": freed_ports,
-        "before_host_footprint_mb": round(before_host_fp, 1),
-        "after_host_footprint_mb": round(after_host_fp, 1),
+        "before_host_footprint_mb": before_host_fp,
+        "after_host_footprint_mb": after_host_fp,
         "reclaimed_footprint_mb": reclaimed_fp,
         "reclaimed_rss_mb": reclaimed_rss,
         "ledger_event": ledger_event,
@@ -1795,10 +2005,13 @@ def load_history_summary(history_path: pathlib.Path, sig_count: int) -> Dict[str
         }
     try:
         data = json.loads(history_path.read_text(encoding="utf-8"))
-        events = data.get("events", [])
-        fp_mb = round(sum(float(e.get("reclaimed_footprint_mb", 0.0)) for e in events), 1)
-        rss_mb = round(sum(float(e.get("reclaimed_rss_mb", 0.0)) for e in events), 1)
-        procs = sum(int(e.get("processes_cleaned", 0)) for e in events)
+        events = data["events"]
+        if not isinstance(events, list):
+            raise ValueError("invalid events")
+        measured = [e for e in events if e.get("measurement") == "host_delta_v2"]
+        fp_mb = round(sum(float(e.get("reclaimed_footprint_mb") or 0) for e in measured), 1)
+        rss_mb = round(sum(float(e.get("reclaimed_rss_mb") or 0) for e in measured), 1)
+        procs = sum(int(e.get("processes_cleaned") or 0) for e in events)
         ports = sum(len(e.get("ports_freed", [])) for e in events)
         return {
             "total_events": len(events),
@@ -1808,10 +2021,13 @@ def load_history_summary(history_path: pathlib.Path, sig_count: int) -> Dict[str
             "lifetime_processes_cleaned": procs,
             "lifetime_ports_freed": ports,
             "signature_count": sig_count,
-            "recent_events": events[-5:],
+            "unknown_events": sum(e.get("host_delta_mb") is None for e in measured),
+            "legacy_events": len(events) - len(measured),
+            "recent_events": events[-50:][::-1],
         }
     except Exception:
         return {
+            "history_unavailable": True,
             "total_events": 0,
             "lifetime_footprint_mb": 0.0,
             "lifetime_footprint_gb": 0.0,
@@ -1825,10 +2041,12 @@ def load_history_summary(history_path: pathlib.Path, sig_count: int) -> Dict[str
 
 def print_markdown_report(report: Dict[str, Any]) -> None:
     hist = report.get("lifetime_stats", {})
+    if hist.get("history_unavailable"):
+        print("历史记录不可用，未按空账本处理。")
     if hist and hist.get("total_events", 0) > 0:
         print("## 0. 守护者累计战果 (Lifetime Guardian Stats)")
         print(
-            f"- **累计夺回内存 (Footprint)**: **{hist['lifetime_footprint_gb']} GB** ({hist['lifetime_footprint_mb']} MB) | "
+            f"- **累计宿主下降量 (仅新口径)**: **{hist['lifetime_footprint_gb']} GB** ({hist['lifetime_footprint_mb']} MB) | "
             f"**累计释放 RSS**: **{round(hist['lifetime_rss_mb']/1024.0, 2)} GB** ({hist['lifetime_rss_mb']} MB)"
         )
         print(
@@ -1850,17 +2068,12 @@ def print_markdown_report(report: Dict[str, Any]) -> None:
     actual_fp_gb = report.get("total_process_footprint_gb", 0.0)
     wired_comp_gb = round(sys_mem.get("wired_gb", 0.0) + sys_mem.get("compressed_mb", 0.0) / 1024.0, 2)
     rep_used_gb = sys_mem.get("reported_used_gb", 0.0)
-    reusable_pool_gb = round(max(0.0, rep_used_gb - actual_fp_gb - wired_comp_gb), 2)
-    print(
-        f"- **内存全景对账 (与 OpenActivity {rep_used_gb} GB 100% 闭合)**:\n"
-        f"  - **① 进程真实占用 (All Process Footprints)**: **{actual_fp_gb} GB** *(列表内所有用户与系统进程实占总和)*\n"
-        f"  - **② 内核锁定与压缩 (Wired + Compressed)**: **{wired_comp_gb} GB** *(Wired {sys_mem.get('wired_gb')} GB + 压缩 {sys_mem.get('compressed_mb')} MB)*\n"
-        f"  - **③ 已释放热备池 (MADV_FREE Reusable Pool)**: **{reusable_pool_gb} GB** *(应用及刚才清理已释放、暂存待零延迟复用的干净页)*\n"
-        f"  - **④ 磁盘缓存与纯空闲 (Cached + Free)**: **{round(128.0 - rep_used_gb, 2)} GB** *(文件缓存 {sys_mem.get('cached_files_gb')} GB + 纯空白页)*"
-    )
-    print(
-        f"- **内核无压力宽裕度 (memory_pressure)**: **{sys_mem['free_percentage']}% (Normal)**{fs_str}"
-    )
+    free = sys_mem.get("free_percentage")
+    free_text = f"{free}%" if free is not None else "未知"
+    print(f"- **已采样进程实占**: {actual_fp_gb} GB")
+    if rep_used_gb:
+        print(f"- **系统估算已用**: {rep_used_gb} GB | 锁定与压缩 {wired_comp_gb} GB（统计范围可能交叉）")
+    print(f"- **系统空闲比例 (memory_pressure)**: {free_text}{fs_str}")
     print(
         f"- **内核采样引擎**: `libproc (proc_pid_rusage)` 直读 **{report.get('libproc_sampled_count', 0)}** 个进程 | "
         f"全机扫描耗时 **{report.get('scan_duration_ms', 0)} ms**"
@@ -1957,13 +2170,15 @@ def print_markdown_report(report: Dict[str, Any]) -> None:
 def main() -> None:
     t_start = time.time()
     parser = argparse.ArgumentParser(description="Mac Memory Guardian Inspector & Programmatic Reclaimer")
+    parser.add_argument("--panel", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--reviewed", help=argparse.SUPPRESS)
     parser.add_argument("--json", action="store_true", help="Output structured JSON report")
     parser.add_argument("--fast", action="store_true", help="Pure libproc kernel sampling (~80ms, skip top fallback for root processes)")
     parser.add_argument("--inspect-root", type=int, default=None, help="Deeply inspect a specific root PID subtree")
     parser.add_argument(
         "--reclaim-sigs",
         default=None,
-        help="Comma-separated signature IDs to programmatically reclaim (e.g. SIG-001,SIG-004,SIG-007) or ALL",
+        help="Preview signature IDs or ALL with --dry-run. Signatures alone never authorize termination.",
     )
     parser.add_argument(
         "--reclaim-pids",
@@ -1997,6 +2212,16 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    if args.panel and not args.json:
+        parser.error("--panel requires --json")
+    if args.reviewed is not None and (not args.reviewed or args.reclaim_sigs or args.reclaim_pids
+                                      or args.enable_mcp or args.disable_mcp):
+        parser.error("Reviewed actions cannot be mixed with other selectors or configuration changes")
+    if args.reclaim_sigs and args.reclaim_pids:
+        parser.error("Select signature preview or explicitly confirmed PIDs separately")
+    if args.dry_run and (args.enable_mcp or args.disable_mcp):
+        parser.error("MCP configuration changes cannot be combined with --dry-run")
+
     sig_path = pathlib.Path(args.signatures)
     sig_data = json.loads(sig_path.read_text(encoding="utf-8")) if sig_path.exists() else {}
     sig_count = len(sig_data.get("signatures", []))
@@ -2016,14 +2241,17 @@ def main() -> None:
     findings, managed_daemons = evaluate_signatures(procs, children, sig_data, launch_agents, strategy)
 
     reclaim_result: Optional[Dict[str, Any]] = None
-    if args.reclaim_sigs or args.reclaim_pids:
+    if args.reviewed or args.reclaim_sigs or args.reclaim_pids:
         target_pids: List[int] = []
         triggered_sigs: List[str] = []
         if args.reclaim_sigs:
             req_sigs = {s.strip().upper() for s in args.reclaim_sigs.split(",") if s.strip()}
             for f in findings:
                 if "ALL" in req_sigs or f["signature_id"] in req_sigs:
-                    target_pids.extend(f["pids"])
+                    # A finding describes a group, not the user's choice of instances.
+                    # No current signature is authorized for unattended termination.
+                    if args.dry_run:
+                        target_pids.extend(f.get("pids", []))
                     if f["signature_id"] not in triggered_sigs:
                         triggered_sigs.append(f["signature_id"])
         if args.reclaim_pids:
@@ -2031,7 +2259,11 @@ def main() -> None:
                 if p_str.strip().isdigit():
                     target_pids.append(int(p_str.strip()))
 
+        if args.reviewed:
+            attach_decisions(findings, procs, children, managed_daemons)
+            target_pids = resolve_decision(findings, args.reviewed)
         reclaim_result = execute_programmatic_reclaim(
+            reviewed=bool(args.reviewed),
             target_pids=target_pids,
             triggered_sigs=triggered_sigs,
             procs=procs,
@@ -2041,30 +2273,46 @@ def main() -> None:
             dry_run=args.dry_run,
             record_ledger=not args.no_ledger,
         )
+        if args.reclaim_sigs and triggered_sigs and not args.dry_run:
+            reclaim_result["status"] = "confirmation_required"
+            reclaim_result["pending_signatures"] = triggered_sigs
         # Refresh snapshot after actual reclaim
-        if not args.dry_run and reclaim_result.get("terminated_pids"):
+        if not args.dry_run and reclaim_result.get("signaled_pids") and reclaim_result["status"] != "verification_unknown":
             sys_mem = get_system_memory()
+            strategy = compute_adaptive_strategy(sys_mem)
             procs, children, libproc_hits = collect_processes(fast_only=args.fast)
             enrich_lsof_context(procs)
             findings, managed_daemons = evaluate_signatures(procs, children, sig_data, launch_agents, strategy)
 
+    enrich_findings(findings, procs)
+    attach_decisions(findings, procs, children, managed_daemons)
     lifetime_stats = load_history_summary(history_path, sig_count)
-    fseventsd_info = inspect_fseventsd(procs)
-    top_trees = summarize_top_trees(procs, children, sig_data)
-    cli_sessions = detect_cli_agent_sessions(procs, children, sig_data)
-    mcp_audit = audit_ecosystem_mcp_configs(sig_data)
-    root_inspection = inspect_root_tree(args.inspect_root, procs, children) if args.inspect_root else None
-    scan_ms = int((time.time() - t_start) * 1000)
     total_proc_fp_gb = round(sum(p["footprint_mb"] for p in procs.values()) / 1024.0, 2)
-    ai_telemetry = build_ai_ecosystem_telemetry(
-        procs=procs,
-        children=children,
-        sig_data=sig_data,
-        launch_agents=launch_agents,
-        cli_sessions=cli_sessions,
-        mcp_audit=mcp_audit,
-    )
+    if args.panel:
+        # The menu panel consumes decision units, not raw commands, configuration
+        # paths, CLI session data or the legacy process-tree report.
+        fields = ("signature_id", "requires_user_confirmation", "title", "question_for_user",
+                  "advice", "decision", "units")
+        findings = [{k: f[k] for k in fields if k in f} for f in findings]
+        top_trees, cli_sessions, mcp_audit, managed_daemons = [], [], [], []
+        ai_telemetry = root_inspection = fseventsd_info = None
+    else:
+        fseventsd_info = inspect_fseventsd(procs)
+        top_trees = summarize_top_trees(procs, children, sig_data)
+        cli_sessions = detect_cli_agent_sessions(procs, children, sig_data)
+        mcp_audit = audit_ecosystem_mcp_configs(sig_data)
+        root_inspection = inspect_root_tree(args.inspect_root, procs, children) if args.inspect_root else None
+        ai_telemetry = build_ai_ecosystem_telemetry(
+            procs=procs,
+            children=children,
+            sig_data=sig_data,
+            launch_agents=launch_agents,
+            cli_sessions=cli_sessions,
+            mcp_audit=mcp_audit,
+        )
 
+    usage = application_usage(procs, children, sig_data)
+    scan_ms = int((time.time() - t_start) * 1000)
     report = {
         "lifetime_stats": lifetime_stats,
         "system_memory": sys_mem,
@@ -2078,6 +2326,7 @@ def main() -> None:
         "mcp_mutations": mcp_mutations,
         "reclaim_result": reclaim_result,
         "top_trees": top_trees,
+        "application_usage": usage,
         "cli_agent_sessions": cli_sessions,
         "ecosystem_mcp_audit": mcp_audit,
         "ai_ecosystem_telemetry": ai_telemetry,
@@ -2101,13 +2350,17 @@ def main() -> None:
                 f"**成功终止 PID**: `{reclaim_result.get('terminated_pids', [])}` | "
                 f"**未退出 PID**: `{reclaim_result.get('survived_pids', [])}`"
             )
+            if reclaim_result.get("pending_signatures"):
+                print("- 以下规则需要逐项确认，未停止任何进程：" + ", ".join(reclaim_result["pending_signatures"]))
             if reclaim_result.get("refused"):
                 print(f"- **安全护栏拦截 (拒绝触碰)**: `{reclaim_result['refused']}`")
             print(
-                f"- **实测净释放**: Footprint **{reclaim_result.get('reclaimed_footprint_mb', 0.0)} MB** / "
+                f"- **宿主下降量**: Footprint **{reclaim_result.get('reclaimed_footprint_mb', 0.0)} MB** / "
                 f"RSS **{reclaim_result.get('reclaimed_rss_mb', 0.0)} MB** | "
-                f"**释放端口**: `{reclaim_result.get('ports_freed', [])}`"
+                f"**已核验释放端口**: `{reclaim_result.get('ports_freed', [])}`"
             )
+            if reclaim_result.get("ledger_status") == "write_failed":
+                print("- 账本写入失败，原文件未覆盖。")
             if reclaim_result.get("ledger_event"):
                 print(f"- **已自动记入历史账本**: `{reclaim_result['ledger_event']['id']}`\n")
         print_markdown_report(report)

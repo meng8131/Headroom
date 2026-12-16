@@ -1,0 +1,42 @@
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+  --type-metric: 32px;
+  --type-title: 22px;
+  --type-section: 14px;
+  --type-body: 13px;
+  --type-detail: 12px;
+  --type-caption: 11px;
+  --regular: 400;
+  --strong: 600;
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 12px;
+  --space-6: 14px;
+  --space-7: 16px;
+  --radius-small: 6px;
+  --radius-control: 8px;
+  --radius-row: 10px;
+  --radius-card: 13px;
+  --toolbar-size: 28px;
+  --icon-tool: 16px;
+  --icon-row: 18px;
+  --icon-back: 14px;
+  --icon-chevron: 12px;
+  --icon-box: 24px;
+  --disabled-opacity: .43;
+  --pressed-opacity: .72;
+  --focus-ring: 2px solid var(--c-app);
+}
+body, button, input { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+button, summary { cursor: default; }
+b, strong { font-weight: var(--strong); }
+:is(button, input, summary):focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+button:enabled:active, summary:active { opacity: var(--pressed-opacity); }
+button:disabled { opacity: var(--disabled-opacity); cursor: default; }
+.glyph { width: var(--icon-tool); height: var(--icon-tool); flex: none; display: inline-block; vertical-align: middle; pointer-events: none; }
+.glyph.back-icon { width: var(--icon-back); height: var(--icon-back); transform: rotate(180deg); }
+.glyph.chevron { width: var(--icon-chevron); height: var(--icon-chevron); }
+.glyph.finding-icon { width: var(--icon-row); height: var(--icon-row); }
+.icon-box { display: grid; place-items: center; flex: none; width: var(--icon-box); height: var(--icon-box); }

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Headroom · 四档进程占用</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:13px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums;--ink:#111827;--soft:#525f71;--line:#15223618;--glass:#ffffffdd;--track:#d9e0e7;--good:#007452;--warn:#a65000;--bad:#c42c35;--green:#10b981;--amber:#f59e0b;--red:#ef4754;color:var(--ink);background:linear-gradient(135deg,#def1f4,#edf1fc 52%,#def5ec) fixed}
+body.dark{--ink:#f5f8fb;--soft:#bcc9d7;--line:#ffffff24;--glass:#172432de;--track:#405061;--good:#61e5b7;--warn:#ffc267;--bad:#ff8991;background:linear-gradient(145deg,#083935,#142943 54%,#171c31) fixed}
+header,main,footer{max-width:416px;margin:auto;padding:16px}
+header,nav,h2,.row,.key,.legend,main,.matrix{display:flex;align-items:center}
+header{justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:3px;background:var(--line);border-radius:10px}
+button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:7px 10px;border-radius:7px}
+button[aria-pressed=true],#theme{background:var(--glass);box-shadow:0 1px 3px #12243818}
+main{gap:20px;align-items:stretch;justify-content:center;flex-wrap:wrap}
+article{width:384px;max-width:100%}
+h2{margin:0 0 9px 4px;font-size:14px;gap:9px}
+h2 span{font-size:12px;color:var(--soft);letter-spacing:1px}
+.card,.matrix{padding:14px 15px 16px;background:var(--glass);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px #14305508;backdrop-filter:blur(18px)}
+.row,.legend{justify-content:space-between}
+strong{font-size:14px;font-weight:600}
+.value{font-size:32px;font-weight:600;letter-spacing:-1px;margin-top:6px;line-height:38px}
+small{font-size:13px;font-weight:400;letter-spacing:0}
+em{font-style:normal;color:var(--soft)}
+.bar{margin:7px 0 13px;display:flex;height:7px;border-radius:8px;overflow:hidden;background:var(--line);gap:1px}
+.bar i,.key i{background:var(--c)}
+.key i{width:7px;height:7px;border-radius:50%;margin-right:6px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:9px 20px;font-size:12px}
+.key{color:var(--soft)}
+.key b{margin-left:auto;color:var(--ink);font-weight:600}
+.meter{display:grid;place-items:center;gap:3px;width:76px;font-weight:600;font-size:12px;line-height:16px}
+svg{display:block;height:36px;width:76px;overflow:visible}
+.matrix{display:grid;grid-template-columns:repeat(4,1fr);row-gap:20px;justify-items:center;padding:18px 0}
+footer{max-width:416px;color:var(--soft);font-size:12px;line-height:1.6}
+@media(max-width:420px){header{gap:6px}button{padding:7px 8px}.legend{column-gap:12px}}
+@media(max-width:365px){main,footer{padding:10px 6px}.matrix .meter{width:68px}.matrix svg{width:66px}.card{padding:12px 9px}.legend{font-size:11px;column-gap:8px}.value{font-size:28px}}
+@media(prefers-reduced-motion:no-preference){.needle{transition:transform .28s ease}}
+main{padding-bottom:0}footer{padding-top:12px}
+header{justify-content:center}nav{flex:1;justify-content:space-between}
+button{padding:7px 8px}.matrix{padding:16px 0}.matrix .meter{width:100%;min-width:0}.matrix svg{max-width:100%}
+@media(max-width:365px){header{padding:10px 6px}button{padding:7px 5px}}
+.meter{color:var(--light)}.dark .meter{color:var(--dark)}.range{color:var(--soft);font-size:11px;font-weight:400}</style>
+<header><nav aria-label="模拟占用"></nav><button id="theme">深色模式</button></header>
+<main></main>
+<footer><div class="matrix"></div><p>模拟数据 · 按进程实占占物理内存的比例分档，与系统内存压力分开判断。</p></footer>
+<script>
+const states=['轻松','正常','偏高','极限','未知']
+const labels=['≤ 30%','> 30%, < 60%','≥ 60%, < 90%','≥ 90%','无法计算占用率']
+const samples=[[29.2,9,14,49],[54.9,10.2,17.4,41],[94.6,5,13,12],[116.5,1,8,2], [null,null,null,null]]
+const parts=[['进程实占','#10b981'],['未归因差额','#06b6d4'],['锁定与压缩','#f97316'],['文件缓存','#3b82f6']]
+function level(used,total){
+ if(!Number.isFinite(used)||used<0||!Number.isFinite(total)||total<=0||used>total)return 4
+ return used*10<=total*3?0:used*10<total*6?1:used*10<total*9?2:3
+}
+const arc=(start,end,r,y)=>{
+ const xy=a=>[38+r*Math.sin(a*Math.PI/180),y-r*Math.cos(a*Math.PI/180)].join(' ')
+ return 'M'+xy(start)+' A'+r+' '+r+' 0 0 1 '+xy(end)
+}
+function meter(s,caption){
+ const tone=['#007960','#0861bf','#a65000','#c42c35','var(--soft)'][s]
+ const dark=['#61e5b7','#7bbcff','#ffc267','#ff8991','var(--soft)'][s]
+ const paint=['#10b981','#3987fa','#f59e0b','#ef4754'][s]
+ let shapes=''
+ for(let i=0;i<4;i++){
+   const angle=(i-1.5)*45
+   shapes+='<path d="'+arc(angle-15,angle+15,29,32)+'" stroke="'+(i===s?paint:'var(--track)')+'" stroke-width="5" stroke-linecap="round"/>'
+ }
+ if(s!==4)shapes+='<g class="needle" style="transform-origin:38px 32px;transform:rotate('+((s-1.5)*45)+'deg)" fill="var(--ink)"><path d="M35.5 32L37.2 11Q38 9 38.8 11L40.5 32Z"/><circle cx="38" cy="32" r="3.5"/></g>'
+ return '<div class="meter" style="--light:'+tone+';--dark:'+dark+'" title="'+labels[s]+'"><svg aria-hidden="true" viewBox="0 0 76 36" fill="none">'+shapes+'</svg>'+caption+'</div>'
+}
+const nav=document.querySelector('nav'),main=document.querySelector('main')
+nav.innerHTML=states.map(x=>'<button>'+x+'</button>').join('')
+main.innerHTML='<article><div class="card"><div class="row"><div><strong>进程实占</strong><div class="value"></div></div><aside></aside></div><div class="bar"></div><div class="legend"></div></div></article>'
+function show(index){
+ const values=samples[index], used=values[0], total=128
+ const s=level(used,total)
+ const fmt=v=>v==null?'—':v.toFixed(1)
+ main.querySelector('.value').innerHTML=fmt(used)+' <small>GB <em>/ '+total+' GB</em></small>'
+ const bar=main.querySelector('.bar')
+ bar.style.visibility=s===4?'hidden':'visible'
+ bar.innerHTML=parts.map(([,c],i)=>'<i style="--c:'+c+';width:'+values[i]/total*100+'%"></i>').join('')
+ main.querySelector('.legend').innerHTML=parts.map(([n,c],i)=>'<div class="key"><i style="--c:'+c+'"></i>'+n+'<b>'+fmt(values[i])+' GB</b></div>').join('')
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+ const a=main.querySelector('aside')
+ const prev=a.querySelector('.needle')?.style.transform
+ a.innerHTML=meter(s,s===4?'占用未知':(used/total*100).toFixed(1)+'% · '+states[s])
+ const needle=a.querySelector('.needle')
+ if(prev&&needle){const next=needle.style.transform;needle.style.transform=prev;needle.getBoundingClientRect();needle.style.transform=next}
+}
+Array.from(nav.children).forEach((b,i)=>b.onclick=()=>show(i))
+document.querySelector('#theme').onclick=e=>e.target.textContent=document.body.classList.toggle('dark')?'浅色模式':'深色模式'
+document.querySelector('.matrix').innerHTML=states.slice(0,4).map((_,s)=>meter(s,states[s]+'<span class="range">'+labels[s]+'</span>')).join('')
+show(1)
+</script></html>

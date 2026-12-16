@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Headroom · V0.2.0 · 实例选择</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f302e'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%236ee7b7' stroke-width='4' stroke-dasharray='48 15'/%3E%3C/svg%3E"><style>
+  /* ==========================================================================
+     1. Prototype Studio Shell & Simulated macOS Desktop Wallpaper Canvas
+     ========================================================================== */
+  :root {
+    color-scheme: light dark;
+    --studio-bar-bg: rgba(255, 255, 255, 0.82);
+    --studio-bar-border: rgba(15, 23, 42, 0.08);
+    --studio-text: #0f172a;
+    --studio-sub: #475569;
+
+    /* Simulated Light macOS Sequoia / OS 27 Wallpaper behind NSPopover */
+    --desktop-wallpaper:
+      radial-gradient(at 18% 15%, rgba(56, 189, 248, 0.42) 0px, transparent 52%),
+      radial-gradient(at 82% 22%, rgba(16, 185, 129, 0.36) 0px, transparent 55%),
+      radial-gradient(at 50% 80%, rgba(99, 102, 241, 0.28) 0px, transparent 60%),
+      linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #f1f5f9 100%);
+
+    /* NSPopover Outer Glass Shell (Light Appearance) */
+    --popover-shell-bg: rgba(242, 245, 250, 0.72);
+    --popover-shell-border: rgba(255, 255, 255, 0.75);
+    --popover-shell-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.10);
+
+    /* Headroom Production Optical Tokens (Light NSPopover) */
+    --well-bg: rgba(255, 255, 255, 0.52);
+    --well-border: rgba(0, 0, 0, 0.08);
+    --well-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 8px rgba(0, 0, 0, 0.03);
+    --row-hover: rgba(0, 0, 0, 0.055);
+    --seg-well-bg: rgba(0, 0, 0, 0.065);
+    --seg-knob-bg: rgba(255, 255, 255, 0.88);
+    --seg-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+
+    --text-primary: #111827;
+    --text-secondary: rgba(17, 24, 39, 0.68);
+    --text-tertiary: rgba(17, 24, 39, 0.50);
+    --track-bg: rgba(0, 0, 0, 0.08);
+    --divider: rgba(0, 0, 0, 0.07);
+    --btn-bg: rgba(0, 0, 0, 0.065);
+    --btn-hover: rgba(0, 0, 0, 0.12);
+
+    /* #03 Tropical Lime Data Accents */
+    --c-app: #10b981;
+    --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
+    --c-pool: #06b6d4;
+    --c-wired: #f97316;
+    --c-cache: #3b82f6;
+
+    --tint-green-bg: rgba(16, 185, 129, 0.15);
+    --tint-green-fg: #059669;
+    --tint-aqua-fg: #0891b2;
+    --tint-orange-bg: rgba(249, 115, 22, 0.15);
+    --tint-orange-fg: #ea580c;
+  }
+
+  html[data-theme="dark"] {
+    --studio-bar-bg: rgba(15, 18, 26, 0.82);
+    --studio-bar-border: rgba(255, 255, 255, 0.10);
+    --studio-text: #f8fafc;
+    --studio-sub: #94a3b8;
+
+    /* Simulated Dark macOS Desktop Wallpaper behind NSPopover */
+    --desktop-wallpaper:
+      radial-gradient(at 20% 18%, rgba(16, 185, 129, 0.24) 0px, transparent 50%),
+      radial-gradient(at 80% 25%, rgba(6, 182, 212, 0.22) 0px, transparent 52%),
+      radial-gradient(at 45% 85%, rgba(59, 130, 246, 0.18) 0px, transparent 58%),
+      linear-gradient(135deg, #090d16 0%, #111827 52%, #0f172a 100%);
+
+    /* NSPopover Outer Glass Shell (Dark Appearance) */
+    --popover-shell-bg: rgba(36, 40, 48, 0.72);
+    --popover-shell-border: rgba(255, 255, 255, 0.16);
+    --popover-shell-shadow: 0 28px 70px -12px rgba(0, 0, 0, 0.72), 0 0 0 0.5px rgba(0, 0, 0, 0.65);
+
+    /* Headroom Production Optical Tokens (Dark NSPopover — Reference-Matched) */
+    --well-bg: rgba(0, 0, 0, 0.22);
+    --well-border: rgba(255, 255, 255, 0.10);
+    --well-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+    --row-hover: rgba(255, 255, 255, 0.07);
+    --seg-well-bg: rgba(0, 0, 0, 0.22);
+    --seg-knob-bg: rgba(255, 255, 255, 0.16);
+    --seg-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+
+    --text-primary: rgba(255, 255, 255, 0.95);
+    --text-secondary: rgba(255, 255, 255, 0.68);
+    --text-tertiary: rgba(255, 255, 255, 0.50);
+    --track-bg: rgba(255, 255, 255, 0.12);
+    --divider: rgba(255, 255, 255, 0.08);
+    --btn-bg: rgba(255, 255, 255, 0.10);
+    --btn-hover: rgba(255, 255, 255, 0.18);
+
+    --c-app: #10b981;
+    --c-app-grad: linear-gradient(90deg, #10b981 0%, #84cc16 100%);
+    --c-pool: #22d3ee;
+    --c-wired: #fb923c;
+    --c-cache: #60a5fa;
+
+    --tint-green-bg: rgba(16, 185, 129, 0.20);
+    --tint-green-fg: #34d399;
+    --tint-aqua-fg: #22d3ee;
+    --tint-orange-bg: rgba(249, 115, 22, 0.20);
+    --tint-orange-fg: #fb923c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    min-height: 100vh;
+    background: var(--desktop-wallpaper);
+    background-attachment: fixed;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", sans-serif;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Prototype Control Toolbar */
+  .proto-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--studio-bar-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--studio-bar-border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .proto-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .proto-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--tint-green-bg);
+    color: var(--tint-green-fg);
+  }
+  .proto-title { font-size: 14px; font-weight: 700; color: var(--studio-text); }
+  .proto-sub { font-size: 11.5px; color: var(--studio-sub); }
+  .proto-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .p-btn {
+    appearance: none;
+    border: 1px solid var(--studio-bar-border);
+    background: rgba(128, 128, 128, 0.10);
+    color: var(--studio-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .p-btn:hover { background: rgba(128, 128, 128, 0.18); }
+  .p-btn.active {
+    background: var(--c-app);
+    color: #fff;
+    border-color: transparent;
+  }
+
+  /* Stage Area with Simulated macOS Status Bar + NSPopover Arrow */
+  .stage-wrap {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 36px;
+    padding: 28px 24px 70px;
+    flex-wrap: wrap;
+  }
+  .popover-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stage-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--studio-sub);
+    margin-bottom: 10px;
+    background: var(--studio-bar-bg);
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--studio-bar-border);
+  }
+
+  /* Simulated macOS MenuBar Status Pill */
+  .sim-menubar-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 7px;
+    background: var(--popover-shell-bg);
+    backdrop-filter: blur(30px) saturate(190%);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    border: 0.5px solid var(--popover-shell-border);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  .popover-beak {
+    width: 16px;
+    height: 9px;
+    margin-top: 2px;
+    margin-bottom: -1px;
+    z-index: 3;
+    background: var(--popover-shell-bg);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  }
+
+  /* 1:1 Simulated AppKit NSPopover Frame (416 x 596 pt) */
+  .nspopover-frame {
+    width: 416px;
+    height: 596px;
+    border-radius: 18px;
+    background: var(--popover-shell-bg);
+    backdrop-filter: blur(42px) saturate(195%);
+    -webkit-backdrop-filter: blur(42px) saturate(195%);
+    border: 0.5px solid var(--popover-shell-border);
+    box-shadow: var(--popover-shell-shadow);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 10px;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  /* ==========================================================================
+     2. Production Headroom Component Styles (Mirrors app/web/index.html)
+     ========================================================================== */
+  .cc-header { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 0; }
+  .cc-title-group { display: flex; align-items: center; gap: 7px; }
+  .status-led { width: 7px; height: 7px; border-radius: 50%; background: var(--c-app); box-shadow: 0 0 6px rgba(16, 185, 129, 0.55); }
+  .cc-title { font-size: 13px; font-weight: 600; letter-spacing: -0.15px; }
+  .cc-subtitle { font-size: 11px; font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .icon-btn {
+    appearance: none; border: none; background: var(--btn-bg); color: var(--text-secondary);
+    width: 24px; height: 24px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--btn-hover); color: var(--text-primary); }
+
+  .platter-grid { display: grid; grid-template-columns: 1.36fr 1fr; gap: 8px; }
+  .platter {
+    background: var(--well-bg); border: 1px solid var(--well-border); box-shadow: var(--well-shadow);
+    border-radius: 14px; padding: 12px 13px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+  }
+  .platter-label { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+  .platter-sub { font-size: 10.5px; font-weight: 500; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .metric-hero { display: flex; align-items: baseline; gap: 3px; }
+  .metric-val { font-size: 24px; font-weight: 700; letter-spacing: -0.7px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .metric-unit { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+
+  .mem-bar-track { width: 100%; height: 6px; border-radius: 999px; background: var(--track-bg); overflow: hidden; display: flex; gap: 1.5px; }
+  .mem-seg { height: 100%; transition: width 0.3s ease; }
+  .legend-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; }
+  .leg-cell { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--text-secondary); }
+  .leg-name { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .leg-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .leg-num { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  .ledger-rows { display: flex; flex-direction: column; gap: 3.5px; padding-top: 5px; border-top: 0.5px solid var(--divider); }
+  .ledger-row { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-secondary); }
+  .ledger-num { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  .action-strip {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 11px; border-radius: 11px;
+    background: var(--well-bg); border: 1px solid var(--well-border); gap: 8px;
+  }
+  .action-strip.warn { background: var(--tint-orange-bg); border-color: rgba(249, 115, 22, 0.25); }
+  .strip-text { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .action-strip.warn .strip-text { color: var(--text-primary); font-weight: 600; }
+  .primary-pill-btn {
+    appearance: none; border: none; background: var(--c-app); color: #fff;
+    font-size: 11px; font-weight: 600; padding: 3.5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+
+  .ns-segmented { display: grid; grid-template-columns: 1fr 1fr; padding: 2.5px; border-radius: 9px; background: var(--seg-well-bg); gap: 2px; }
+  .ns-seg-item {
+    appearance: none; border: none; background: transparent; color: var(--text-secondary);
+    font-size: 11.5px; font-weight: 500; padding: 4px 8px; border-radius: 7px; cursor: default;
+  }
+  .ns-seg-item.active { background: var(--seg-knob-bg); color: var(--text-primary); font-weight: 600; box-shadow: var(--seg-knob-shadow); }
+
+  .list-platter { flex: 1; min-height: 0; background: transparent; display: flex; flex-direction: column; overflow: hidden; }
+  .ai-filter-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 2px 0 6px; border-bottom: 1px solid var(--divider); }
+  .ai-filter-btn {
+    appearance: none; border: none; background: transparent; color: var(--text-secondary);
+    font-size: 11px; font-weight: 500; padding: 4px 4px; border-radius: 7px; cursor: default;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .ai-filter-btn.active { background: var(--tint-green-bg); color: var(--tint-green-fg); font-weight: 600; }
+
+  .scroll-view { flex: 1; overflow-y: auto; padding: 2px 0; }
+  .row-item { display: flex; flex-direction: column; padding: 6px 6px; border-radius: 9px; transition: background 0.12s ease; }
+  .row-item.expandable { cursor: pointer; }
+  .row-item:hover { background: var(--row-hover); }
+  .row-main-line { display: flex; align-items: center; gap: 9px; width: 100%; }
+
+  .svg-app-icon {
+    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 12px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+  }
+  .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3.5px; }
+  .row-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .row-title-wrap { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .row-title { font-size: 12.5px; font-weight: 500; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .expand-chevron { color: var(--text-tertiary); transition: transform 0.18s ease; flex-shrink: 0; }
+  .row-item.expanded .expand-chevron { transform: rotate(90deg); color: var(--text-secondary); }
+  .row-value { font-size: 12.5px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .unit-dim { font-size: 10.5px; font-weight: 500; color: var(--text-secondary); margin-left: 1.5px; }
+
+  .row-bar-line { display: flex; align-items: center; gap: 8px; min-height: 15px; }
+  .bar-track { flex: 1; height: 4px; border-radius: 99px; background: var(--track-bg); overflow: hidden; display: flex; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--c-app-grad); }
+  .row-caption { font-size: 10.5px; font-weight: 500; color: var(--text-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .hover-actions { display: none; align-items: center; gap: 4px; }
+  .row-item:hover .hover-actions { display: inline-flex; }
+  .row-item.has-hover-actions:hover .hide-on-hover { display: none; }
+
+  .subproc-drawer {
+    margin-top: 6px; margin-left: 37px; padding: 5px 8px; border-radius: 8px;
+    background: var(--seg-well-bg); display: flex; flex-direction: column; gap: 4px;
+  }
+  .subproc-line { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-secondary); gap: 8px; }
+  .hig-pill-btn {
+    appearance: none; border: 1px solid var(--well-border); background: var(--btn-bg); color: var(--text-primary);
+    font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 7px; cursor: pointer;
+  }
+  .hig-pill-btn:hover { background: var(--c-app); color: #fff; border-color: transparent; }
+
+  .cc-footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px 0; border-top: 1px solid var(--divider); font-size: 11px; color: var(--text-tertiary); }
+  .text-link-btn { appearance: none; border: 1px solid var(--well-border); background: var(--btn-bg); color: var(--text-primary); font-size: 11.5px; font-weight: 500; padding: 4px 12px; border-radius: 7px; cursor: pointer; }
+
+  /* Collapsible Notes Drawer */
+  .note-fab {
+    position: fixed; bottom: 18px; right: 22px; z-index: 120;
+    background: var(--studio-bar-bg); color: var(--studio-text);
+    border: 1px solid var(--studio-bar-border); backdrop-filter: blur(16px);
+    border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .note-drawer {
+    position: fixed; bottom: 58px; right: 22px; z-index: 120;
+    width: 310px; background: var(--studio-bar-bg); backdrop-filter: blur(20px);
+    border: 1px solid var(--studio-bar-border); border-radius: 14px; padding: 12px;
+    display: none; flex-direction: column; gap: 8px;
+  }
+  .note-drawer.open { display: flex; }
+  .note-drawer textarea {
+    width: 100%; height: 100px; border-radius: 8px; border: 1px solid var(--studio-bar-border);
+    background: rgba(128,128,128,0.08); color: var(--studio-text); padding: 8px; font-size: 12px;
+  }
+
+  /* [ANCHOR: FEATURE_CSS] — Add feature-specific prototype styles below */
+.stage-wrap{gap:26px;padding:30px 10px 60px}
+.nspopover-frame{font-size:13px;line-height:1.5;padding:16px;gap:14px;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;background:var(--btn-bg);border:none;border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{background:var(--btn-hover)}
+button:disabled{opacity:.43;cursor:default}
+.proto-toolbar{font-size:13px;color:var(--studio-text)}
+nav,.line,.actions,.group{display:flex;align-items:center;gap:9px}
+nav{flex-wrap:wrap}
+.line{justify-content:space-between}
+small,.sub{color:var(--text-secondary);font-size:12px;font-weight:400}
+h1{font-size:23px;letter-spacing:-.6px;font-weight:650}
+h2{font-size:14px;font-weight:600}
+.head{font-weight:650;min-height:26px}
+.well{background:var(--well-bg);box-shadow:var(--well-shadow);border:1px solid var(--well-border);padding:14px;border-radius:13px}
+.big{font-size:32px;letter-spacing:-1px;line-height:1.35}
+.track{display:flex;gap:2px;height:7px;border-radius:4px;overflow:hidden;margin:10px 0 12px;background:var(--track-bg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:12px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-app);margin-right:6px}
+.primary{background:#087458;color:white;font-weight:600}
+.primary:hover{background:#08604b}
+html[data-theme=dark] .primary{background:#6ee7b7;color:#053a30}
+.danger{background:#bf3932;color:white}
+.danger:hover{background:#a52e29}
+.end{margin-top:auto;padding-top:12px;border-top:1px solid var(--divider)}
+.actions button{flex:1}
+.choice{display:flex;align-items:center;gap:12px;padding:16px 10px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.choice:hover{background:var(--row-hover)}
+.choice:has(:checked){background:var(--tint-green-bg);border-color:var(--c-app)}
+input{width:17px;height:17px;accent-color:#07805a}
+.grow{flex:1}
+.tabs{background:var(--seg-well-bg);padding:3px;border-radius:9px;gap:2px}
+.tabs button{padding:4px;font-size:12px}
+.tabs .on{background:var(--seg-knob-bg);box-shadow:var(--seg-knob-shadow)}
+.list .line{padding:6px 3px}
+.mark{height:28px;width:28px;display:grid;place-items:center;background:var(--btn-bg);border-radius:8px;color:var(--text-primary);font:600 13px monospace}
+.note{padding:12px;border-radius:10px;background:var(--tint-orange-bg);font-size:12px}
+.note b{display:block;margin-bottom:4px}
+.caption{font-size:13px;font-weight:600;margin-bottom:14px}
+.muted{font-size:11px;opacity:.75;letter-spacing:1px;margin-right:10px}
+.back{padding:3px 8px}
+@media(max-width:440px){.nspopover-frame{width:calc(100vw - 20px);height:auto;min-height:596px}}
+
+.overview,.suggest{display:flex;flex-direction:column;justify-content:space-between;text-align:left;gap:10px;padding:17px}
+.overview{height:332px;gap:5px;padding:12px 16px}
+.shortcuts button span{text-align:left}
+.shortcuts small{display:block;margin-top:3px}
+.ranked{min-height:0;overflow-y:auto;padding-right:5px}
+.ranked .appitem{padding:8px 3px}
+.shortcuts button{display:flex;align-items:center;justify-content:space-between;font-weight:600;padding:8px 12px}
+.shortcuts button::after{content:"›";font-size:18px;line-height:1;opacity:.75}
+.shortcuts button:hover{background:var(--tint-green-bg)}.suggest{flex:1;gap:6px;padding:12px 16px}
+.bare{background:none;width:100%;padding:0;text-align:left}
+.bare:hover{background:var(--row-hover)}
+.suggest h1{font-size:20px;margin-bottom:5px}
+.link{color:var(--tint-green-fg);font-size:12px;font-weight:600}
+html[data-theme=light] .link{color:#056449}
+.dial{display:grid;place-content:center;text-align:center;border-radius:50%;width:76px;height:76px;background:radial-gradient(circle,var(--popover-shell-bg) 60%,transparent 61%),conic-gradient(var(--c-app) 51%,var(--track-bg) 0);position:relative;isolation:isolate}
+.dial:before{content:"";position:absolute;inset:6px;background:#183438;border-radius:50%;z-index:-1}
+html[data-theme=light] .dial:before{background:#effffc}
+.dial b{font-size:17px}.dial small{font-size:10px}
+.track{margin:0;flex-shrink:0}.appitem{padding:11px 3px;gap:12px}
+.bar{margin-top:6px;height:5px;background:var(--track-bg);border-radius:5px;overflow:hidden}
+.bar i{display:block;background:var(--c-app-grad);height:100%}
+.instance{padding:10px 0}.instance+.instance{border-top:1px solid var(--divider)}
+
+.overview{height:307px;gap:3px;padding:10px 15px}
+.overview .dial{width:65px;height:65px}
+.overview .big{font-size:27px}
+.overview .shortcuts button{padding:5px 11px}
+.suggest{padding:9px 14px;gap:2px}
+.suggest .bare{width:auto;padding:1px 3px}
+.count{display:inline-block;background:var(--btn-bg);border-radius:12px;padding:0 7px;font-size:12px}
+.rec{display:flex;width:100%;align-items:center;text-align:left;background:transparent;gap:10px;padding:4px 3px;line-height:1.32}
+.rec:hover{background:var(--row-hover)}
+.rec small{display:block;font-size:11.5px;margin-top:1px}
+.rec svg,.arr{color:var(--text-secondary)}
+.arr{font-size:18px}
+.amount{text-align:right;font-weight:600;font-size:12px}
+.foot{padding-top:6px;border-top:1px solid var(--divider)}
+.foot .primary{padding:4px 10px}
+.suggest{min-height:0}
+.items{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.suggest>.line{flex-shrink:0}
+.items .rec{padding-block:3px}
+.log-summary{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.log-summary>div+div{border-left:1px solid var(--divider);padding-left:18px}
+.log-summary b{display:block;font-size:24px;letter-spacing:-.6px}
+.entry{gap:10px}
+.entry .mark{width:36px;height:36px;color:var(--link);border-radius:11px}
+.entry small{display:block;margin-top:2px}
+.entry .grow{min-width:0}
+.entry .grow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry+.entry{border-top:1px solid var(--divider)}
+.entry{padding:9px 0}
+.quiet{display:grid;justify-items:center;gap:6px;padding:24px 0}
+.choice{padding:11px}
+
+.nspopover-frame:has(.instances){gap:10px}
+.instances{flex:1;scrollbar-width:thin}
+.instances .choice{padding:0 9px;height:39px;line-height:1.36}
+.instances .grow{display:flex;align-items:baseline;gap:10px;min-width:0}
+.instances .grow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.instances small{white-space:nowrap}
+.stop{background:rgba(220,50,42,.11);color:#b62520;font-weight:600}
+html[data-theme=dark] .stop{background:rgba(255,105,97,.15);color:#ff9c94}
+.stop:hover,html[data-theme=dark] .stop:hover{background:#bc3029;color:white}
+dialog{position:fixed;inset:auto;margin:0;max-width:none;overflow:visible;padding:9px 10px 9px 13px;border-radius:12px;border:1px solid var(--well-border);box-shadow:0 4px 16px #0b243324,0 1px 3px #0001;background:#fbfdff;color:var(--text-primary)}
+dialog[open]{display:flex;gap:7px;align-items:center}
+dialog::after{content:"";position:absolute;bottom:-6px;left:var(--tip);width:10px;height:10px;background:inherit;border:inherit;border-width:0 1px 1px 0;transform:translateX(-50%) rotate(45deg)}
+html[data-theme=dark] dialog{background:#324155;border-color:#ffffff25}
+dialog::backdrop{background:transparent}
+dialog h2{font-size:13px}
+dialog button{padding:6px 9px;white-space:nowrap;font-size:12px}
+#targets{font-size:12px;color:var(--text-secondary);overflow-wrap:anywhere}
+.end:has(+ dialog[open]){padding-top:var(--review-space,34px);border-color:transparent}
+.end:has(+ dialog[open])>.line{visibility:hidden}
+.end:has(+ dialog[open]) button{opacity:.55}
+.end:has(+ dialog[open]) button[aria-expanded=true]{opacity:1;background:var(--well-bg);box-shadow:inset 0 0 0 1px var(--well-border);color:var(--text-primary)}
+dialog button:focus-visible{outline:2px solid var(--c-app);outline-offset:2px}
+
+.overview{height:auto;gap:10px;padding:14px}
+.overview .big{font-size:32px}.overview .track{height:6px}
+.head button{padding:3px 8px}
+.suggest{padding:12px 14px;gap:6px}
+.items .rec{padding:9px 4px}
+.items .rec+.rec{border-top:1px solid var(--divider)}
+.rec b{font-size:13px}.rec small{font-size:12px;margin-top:4px}
+.notice{padding:9px 11px;border-radius:10px;font-size:12px;background:var(--well-bg);max-height:76px;overflow:auto}
+.warn{color:var(--text-secondary)}
+.instances .choice{height:53px}
+.instances .grow{display:block}
+.instances small,summary small{display:block}
+details{border-bottom:1px solid var(--divider)}
+summary{display:flex;align-items:center;gap:10px;padding:13px 3px;cursor:pointer;list-style:none}
+summary::after{content:'›';color:var(--text-secondary);font-size:17px}
+details[open] summary::after{transform:rotate(90deg)}
+details .sub,.breakdown{padding:4px 6px 12px;font-size:12px}
+.breakdown button{width:100%;padding:8px;margin-top:6px}
+#targets{overflow:auto;max-height:120px}
+</style></head><body>
+<header class="proto-toolbar"><div><b>Headroom　/　V0.2.0</b>　资源判断与复测　<small>第九版 · 轻量确认 · 模拟数据</small></div>
+<nav><select id="scene" aria-label="采样场景" onchange="resetView()">
+<option value="found">常规检查</option><option value="pressure">压力较高</option><option value="unknown">压力未知</option><option value="stale">采样过期</option><option value="long">长列表</option><option value="empty">暂无建议</option><option value="fresh">首次使用</option></select>
+<select id="outcome" aria-label="模拟操作结果"><option value="ok">正常退出</option><option value="partial">部分或全部未退出</option><option value="identity">身份变化</option><option value="unknown">复测失败</option><option value="restart">重新拉起</option><option value="flat">净变化为零</option><option value="increase">宿主占用上升</option></select>
+<button onclick="showLayout()" id="layout">仅看首页</button><button onclick="toggleTheme()">切换明暗</button><button onclick="resetView()">重置</button></nav></header>
+<main class="stage-wrap" id="stage-wrap"></main>
+<button class="note-fab" onclick="toggleNotes()">评审笔记 <span id="note-status">(自动保存)</span></button>
+<div class="note-drawer" id="note-drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--studio-text);">
+    <span>原型评审记录 (仅存本地浏览器)</span>
+    <button class="p-btn" style="padding:2px 8px;font-size:10px;" onclick="exportNotes()">导出</button>
+  </div>
+  <textarea id="note-area" placeholder="记录本次原型走查结论或待调整交互细节..." oninput="saveNotes()"></textarea>
+</div>
+
+<script>
+const samples=[
+ {title:'多实例开发服务',owner:'Project Alpha',app:'Vite',icon:'M3 7h18v5H3z M3 15h18v5H3z M6 9h1 M6 17h1',sizes:[620,410],names:['localhost:8088','localhost:8089'],reason:'同一目录监听了两个端口。两个实例都可能在使用。',risk:'停止服务会断开对应端口，依赖它的页面和调试任务可能中断。'},
+ {title:'重复 MCP 实例',owner:'Codex',app:'Playwright',icon:'M9 3v6 M15 3v6 M5 9h14v2a7 7 0 0 1-14 0z M12 18v4',sizes:[80,76,72,68,64,60],reason:'多个会话启动了同名 MCP。请选择不再需要浏览器工具的会话。',risk:'停止实例后，对应会话的浏览器工具可能暂时不可用。'},
+ {title:'疑似测试残留',owner:'Project Beta',app:'Chromium',icon:'M3 5h18v14H3z M3 10h18 M6 7.5h1',sizes:[140,100,80],reason:'检测到三个测试浏览器进程，尚未确认关联任务是否结束。',risk:'关闭浏览器可能中断仍在运行的自动化测试。'},
+]
+samples.push(
+ {...samples[0],owner:'Project Delta',sizes:[160,120],names:['localhost:3000','localhost:3001']},
+ {...samples[2],owner:'Project Echo',sizes:[100,80,60]},
+ {...samples[0],owner:'Project Nova',sizes:[75,60],names:['localhost:5173','localhost:5174']}
+)
+let listOffset=0
+let mode='home',gallery=true,chosen=[],pending=[],historyItems=[],current
+const mb=n=>n.toLocaleString('en-US')+' MB'
+const sum=a=>a.reduce((v,n)=>v+n,0)
+let version=0, stale=false,busy=false,feedback='',sampled='',timer,scenario='found'
+let active=[],processGB,hosts
+const sourceHosts=[['Codex',8.4,true],['Cursor',5.2,true],['Safari',4.6],['BrowserOS',3.1,true],['Xcode',1.8],['Figma',1.4],['Music',1.2],['Mail',1],['Preview',0.8],['Notes',0.6],['Calendar',0.4]]
+const fmt=val=>val==null?'未取得复测值':val===0?'无净变化':(val>0?'下降 ':'上升 ')+mb(Math.abs(val))
+const first=s=>document.querySelector(s)
+let returnState=null,replaced=null
+function go(to){
+ if(busy&&to!=='working')return
+ const items=document.querySelector('.items')
+ if(mode==='home'&&to!=='home'&&items)listOffset=items.scrollTop
+ if(to==='pick'&&['top','ai'].includes(mode)){
+  returnState={page:mode,offset:first('.ranked').scrollTop,expanded:[...document.querySelectorAll('details')].map(d=>d.open)}
+ }
+ const restore=mode==='pick'&&returnState?.page===to
+ mode=to;renderStage()
+ if(restore){
+  document.querySelectorAll('details').forEach((d,i)=>d.open=returnState.expanded[i])
+  first('.ranked').scrollTop=returnState.offset
+ }
+ if(to!=='pick')returnState=null
+}
+function back(){go(mode==='pick'?sourcePage:'home')}
+function toggleTheme(){let h=document.documentElement.dataset;h.theme=h.theme==='dark'?'light':'dark'}
+function showLayout(){gallery=!gallery;go('home')}
+function resetView(){
+ replaced=null;returnState=null;clearTimeout(timer);busy=false;feedback='';sampled='10:24:08';version=0;chosen=[];listOffset=0
+ scenario=first('#scene').value
+ stale=scenario==='stale'
+ processGB=32.4;hosts=sourceHosts.map(r=>r.slice())
+ const ids=({found:[0,1,2],long:[0,1,2,3,4,5],empty:[],fresh:[1],stale:[0,1],pressure:[0,1,2],unknown:[1]})[scenario]
+ active=ids.map(id=>{
+ const r=samples[id],mcp=id===1,dev=r.app==='Vite'
+ return {...r,id,host:mcp||dev?'Codex':'Cursor',title:mcp?'同名 MCP 多实例':dev?'同目录多端口服务':'疑似测试残留',
+ reason:mcp?'同一父进程启动了相同命令。工作目录仅供辨认，无法确认关联会话是否已结束。':dev?'同一目录有多个监听端口。请先核对正在访问的页面。':'进程运行较久且采样时 CPU 较低，尚未确认测试是否结束。',
+ entries:r.sizes.map((size,i)=>({pid:6321+id*10+i,size,label:mcp?['frontend','frontend','docs','sandbox','web',''][i]:r.names?.[i]||r.owner,
+ duration:['24 分钟','1 小时','2 小时','3 小时','5 小时','8 小时'][i],alive:true}))}
+ })
+ historyItems=scenario==='fresh'?[]:[
+ {title:'Chromium',owner:'Cursor',count:1,delta:240,time:'09:42',detail:'1 个进程退出 · 未检测到重新启动'},
+ {title:'Playwright',owner:'Codex',count:2,delta:0,time:'08:20',detail:'2 个进程退出 · 宿主占用未下降'},
+ {title:'Vite',owner:'Codex',count:1,delta:null,time:'昨天',detail:'旧记录 · 未提供同口径复测值'}]
+ detect();go('home')
+}
+function detect(){
+ pending=active.map(r=>{
+ const entries=r.entries.filter(e=>e.alive)
+ return {...r,entries,sizes:entries.map(e=>e.size)}
+ }).filter(r=>r.entries.length>=(r.app==='Chromium'?1:2))
+ .sort((a,b)=>sum(b.sizes)-sum(a.sizes))
+ current=pending[0];chosen=[]
+}
+function refresh(){
+ if(busy)return
+ if(replaced){
+  replaced.pid=9000+version;replaced.duration='刚启动';replaced=null
+ }
+ version++;stale=false;sampled='10:25:'+String(version).padStart(2,'0');feedback='已重新采样，建议已更新'
+ detect();go('home')
+}
+function inspect(i,from='home'){
+ if(busy||stale||!pending[i])return
+ current=pending[i];sourcePage=from;chosen=[];go('pick')
+}
+let sourcePage='home'
+function list(){
+ if(!pending.length)return '<div class="quiet"><b>暂无待处理建议</b><small>本次采样未发现匹配项</small></div>'
+ return pending.map((r,i)=>`<button class="rec" ${stale||busy?'disabled':''} onclick="inspect(${i})">
+ <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${r.icon}"/></svg>
+ <span class="grow"><b>${r.title}</b><small>${r.owner} · ${r.app} × ${r.sizes.length}</small></span>
+ <span class="amount">${mb(sum(r.sizes))}</span><span class="arr">›</span></button>`).join('')
+}
+function summary(){
+ const last=historyItems[0]
+ return `<section class="well suggest"><div class="line"><h2>建议 <span class="count">${pending.length}</span></h2><button class="link bare" onclick="go('records')">清理记录　›</button></div>
+ <small>${stale?'上次采样结果 · 重新采样前暂停操作':'按当前占用排序 · 实际可释放量待复测'}</small>
+ <div class="items" aria-label="建议列表">${list()}</div>
+ <div class="line foot">${stale?'<small>数据已过期</small><button class="primary" onclick="refresh()">重新采样</button>':!last?'<small>暂无清理记录</small>':`<small>最近操作 · ${last.count==null?'结果未知':last.count+' 个已退出'}</small><small>${fmt(last.delta)}</small>`}</div></section>`
+}
+function records(){
+ return panel('清理记录',header('清理记录')+`<div class="well"><h2>最近操作 · ${historyItems.length} 条</h2><small>按时间倒序排列，点开查看执行结果</small></div>
+ <div class="ranked">${historyItems.map(r=>`<details><summary><span class="grow"><b>${r.title} · ${r.owner}</b><small>${r.time} · ${r.status||'已完成'} · ${r.count==null?'退出数量未知':r.count+' 个退出'}</small></span><span>${fmt(r.delta)}</span></summary><div class="sub">${r.detail}</div></details>`).join('')||'<div class="quiet">暂无清理记录</div>'}</div>
+ <small class="end">宿主前后实占变化也受其他任务影响。复测未知时不计入下降量。</small>`)
+}
+function execute(){
+ if(stale||busy||!pending.includes(current)||!selected().length)return
+ busy=true
+ const outcome=first('#outcome').value
+ const targets=current.entries.filter((_,i)=>chosen[i])
+ go('working')
+ timer=setTimeout(()=>{
+ busy=false
+ if(outcome==='identity'){
+ replaced=targets[0];stale=true;feedback='实例身份已变化，未执行。请重新采样后再选择。';go('home');return
+ }
+ if(outcome==='unknown'){
+ historyItems.unshift({title:current.app,owner:current.host,time:sampled,count:null,delta:null,status:'结果未知',detail:'未确认退出，请核对新采样。请求目标 '+targets.map(e=>'PID '+e.pid).join('、')})
+ stale=true;feedback='复测失败，未确认退出数量或内存变化。请重新采样，勿重复提交。';go('home');return
+ }
+ const exited=outcome==='partial'?targets.slice(0,-1):targets
+ const failed=targets.filter(e=>!exited.includes(e))
+ exited.forEach(e=>e.alive=false)
+ const replacement=outcome==='restart'?{...targets[0],pid:8000+(++version),alive:true,duration:'刚启动'}:null
+ if(replacement)active.find(r=>r.id===current.id).entries.push(replacement)
+ const before=hosts.find(h=>h[0]===current.host)
+ const previous=before[1]
+ const released=sum(exited.map(e=>e.size))
+ const background=outcome==='increase'?released+52:outcome==='flat'?released:replacement?released:exited.length?18:0
+ before[1]=previous+(background-released)/1024
+ const delta=Math.round((previous-before[1])*1024)
+ processGB-=delta/1024;version++;sampled='10:25:'+String(version).padStart(2,'0')
+ const status=replacement?'检测到新实例':failed.length?(exited.length?'部分完成':'未退出'):'已完成'
+ const detail=[...exited.map(e=>'已退出 PID '+e.pid),...failed.map(e=>'仍运行 PID '+e.pid),replacement?'新实例 PID '+replacement.pid:''].filter(Boolean).join(' · ')
+ historyItems.unshift({title:current.app,owner:current.host,count:exited.length,delta:exited.length?delta:null,time:sampled,status,detail})
+ feedback=failed.length||replacement?status+' · '+detail:'已停止 '+exited.length+' 个实例 · 宿主实占'+fmt(delta)
+ detect();go('home')
+ },600)
+}
+function working(){return panel('处理中',`<div class="quiet"><h2>正在核验实例并复测…</h2><small>本次操作结束前暂停提交</small></div>`)}
+function nameOf(r,i){
+ const e=r.entries[i]
+ return (e.label||'目录未知')+' · PID '+e.pid
+}
+function selected(){return current.sizes.filter((_,i)=>chosen[i])}
+function syncSelection(){
+ const inputs=[...document.querySelectorAll('.choice input')]
+ chosen=inputs.map(input=>input.checked)
+ const n=chosen.filter(Boolean).length, count=inputs.length
+ document.querySelector('#selected-count').textContent=`已选 ${n} / ${count}`
+ document.querySelector('#selected-size').textContent=`所选占用 ${mb(sum(selected()))}`
+ const selectedButton=document.querySelector('#stop-selected')
+ selectedButton.disabled=n===0
+ selectedButton.textContent=n?`停止所选（${n}）`:'停止所选'
+}
+function prepare(){
+ if(mode==='home'){current=pending[0];sourcePage='home'}
+ syncSelection()
+}
+function pick(r=current){
+ if(stale)return panel('02　暂停操作',header('数据已过期')+'<div class="note">请重新采样后再选择实例。</div><button onclick="refresh()">重新采样</button>')
+ if(!r)return panel('03　处理状态',header('本次检查')+'<div class="quiet">暂无待处理建议</div>')
+ return panel('02　实例详情',`<div class="line head"><button class="back" onclick="back()">‹ 返回</button>单项详情<small>待确认</small></div>
+ <div><h1>${r.title}</h1><small>${r.owner} · ${r.app} × ${r.sizes.length}　合计 ${mb(sum(r.sizes))}</small></div>
+ <div class="sub">${r.reason}</div>
+ <div class="line"><h2>实例列表（${r.sizes.length}）</h2></div>
+ <div class="ranked instances">${r.sizes.map((size,i)=>`<label class="choice"><input type="checkbox" onchange="prepare()"><div class="grow"><b>${r.entries[i].label||"目录未知"}</b><small>PID ${r.entries[i].pid} · 已运行 ${r.entries[i].duration}</small></div><b>${mb(size)}</b></label>`).join('')}</div>
+ <div class="note" id="impact">${r.risk}</div>
+ <div class="end"><div class="line" aria-live="polite"><b id="selected-count">已选 0 / ${r.sizes.length}</b><small id="selected-size">所选占用 0 MB</small></div><div class="actions" style="margin-top:10px"><button id="stop-selected" disabled onclick="reviewStop('selected')">停止所选</button><button id="stop-all" class="stop" onclick="reviewStop('all')">全部停止（${r.sizes.length}）</button></div></div>
+ <dialog aria-labelledby="stop-title" aria-describedby="targets impact" onclick="if(event.target===this && (event.offsetX<0||event.offsetY<0||event.offsetX>this.clientWidth||event.offsetY>this.clientHeight))this.close()">
+ <div class="grow"><h2 id="stop-title"></h2><div id="targets"></div></div>
+ <button autofocus onclick="this.closest('dialog').close()">取消</button><button class="danger" onclick="confirmStop()">确认停止</button>
+ </dialog>`)
+}
+let reviewed=[]
+function reviewStop(scope){
+ if(stale||busy)return
+ prepare()
+ const dlg=document.querySelector('dialog')
+ const all=scope==='all'
+ if(!all&&(scope!=='selected'||!chosen.some(Boolean)))return
+ reviewed=all?current.sizes.map(()=>true):chosen.slice()
+ const sizes=current.sizes.filter((_,i)=>reviewed[i])
+ const unchecked=current.sizes.length-selected().length
+ const anchor=document.querySelector('#stop-'+scope)
+ const row=anchor.parentElement
+ const ids=current.entries.filter((_,i)=>reviewed[i]).map(e=>e.pid)
+ dlg.querySelector('h2').textContent=all?`停止全部 ${sizes.length} 个 ${current.app}？`:`停止所选 ${sizes.length} 个 ${current.app}？`
+ dlg.querySelector('#targets').textContent=all&&unchecked&&selected().length?`含未勾选的 ${unchecked} 个 · ${mb(sum(sizes))}`:all?`${current.owner} · ${mb(sum(sizes))}`:ids.length===1?nameOf(current,reviewed.indexOf(true)):'PID '+ids.join('、')
+ function place(){
+   dlg.style.width=row.getBoundingClientRect().width+'px'
+   const footer=row.parentElement
+   footer.style.setProperty('--review-space',(dlg.offsetHeight+8-footer.firstElementChild.offsetHeight)+'px')
+   const rect=row.getBoundingClientRect(),btn=anchor.getBoundingClientRect()
+   dlg.style.left=rect.left+'px'
+   dlg.style.top=(rect.top-dlg.offsetHeight-11)+'px'
+   dlg.style.setProperty('--tip',(btn.left+btn.width/2-rect.left)+'px')
+ }
+ anchor.setAttribute('aria-expanded','true')
+ dlg.showModal()
+ place()
+ window.addEventListener('resize',place)
+ window.addEventListener('scroll',place,true)
+ dlg.onclose=()=>{
+   anchor.removeAttribute('aria-expanded')
+   window.removeEventListener('resize',place)
+   window.removeEventListener('scroll',place,true)
+ }
+
+}
+function confirmStop(){
+ const dlg=document.querySelector('dialog[open]')
+ if(!dlg||!reviewed.some(Boolean))return
+ chosen=reviewed.slice()
+ dlg.close()
+ execute()
+}
+function header(t){return `<div class="line head"><button class="back" onclick="go('home')">‹ 首页</button>${t}<span style="width:50px"></span></div>`}
+function category(ai){
+ const rows=hosts.filter(row=>!ai||row[2]).sort((a,b)=>b[1]-a[1]).slice(0,ai?undefined:10)
+ const gb=rows.reduce((v,r)=>v+r[1],0)
+ return {rows,label:ai?'AI 专项':'Top 10 应用',total:gb.toFixed(1),share:(gb/processGB*100).toFixed(1)+'%'}
+}
+function shortcut(ai){
+ const {label,total,share}=category(ai)
+ return `<button onclick="go('${ai?'ai':'top'}')"><span>${label}<small>${share} · ${total} GB</small></span></button>`
+}
+function home(){
+ const pressure=stale||scenario==='unknown'?'压力未知':scenario==='pressure'?'压力较高':'压力正常'
+ return panel('01　首页',`<div class="line head"><span><i class="dot"></i> Headroom</span><div class="group"><small>${stale?'上次采样 ':''}${sampled}</small><button aria-label="刷新" onclick="refresh()">↻</button><button aria-label="偏好设置" onclick="go('settings')">⚙︎</button></div></div>
+ <section class="well overview"><div class="line"><h2>状态</h2><b class="${pressure==='压力正常'?'link':'warn'}">${pressure}</b></div>
+ <div class="line"><div><b class="big">${processGB.toFixed(1)}</b> GB 进程实占</div><small>物理内存 64 GB</small></div>
+ <div class="track"><i style="width:${processGB/64*100}%;background:var(--c-app-grad)"></i></div>
+ <small>${stale?'清理前快照 · 暂停操作':'以下两类占进程实占的比例，范围有重叠'}</small>
+ <div class="actions shortcuts">${shortcut(false)}${shortcut(true)}</div></section>
+ ${feedback?`<div class="notice" role="status">${feedback}</div>`:''}
+ ${summary()}`)
+}
+function apps(ai){
+ const {rows,label,total,share}=category(ai)
+ const tools=active.filter(r=>r.app==='Playwright').flatMap(r=>r.entries).filter(e=>e.alive)
+ const jobs=active.filter(r=>r.app!=='Playwright').flatMap(r=>r.entries).filter(e=>e.alive)
+ return panel(ai?'03　AI 专项':label,header(label)+`<div class="well"><small>${stale?'上次采样 · ':''}${ai?'已识别 AI 宿主':'应用排行'}合计</small><div><b class="big">${total}</b> GB</div><small>占进程实占 ${share} · ${ai?'仅含已识别的桌面宿主':'按应用合并进程树'}</small></div>
+ ${ai?`<div class="line"><span>派生负载</span><small>已含在 AI 宿主实占中</small></div>
+ <div class="actions"><div class="well grow">MCP · ${tools.length}<h2>${mb(sum(tools.map(e=>e.size)))}</h2></div><div class="well grow">服务与测试 · ${jobs.length}<h2>${mb(sum(jobs.map(e=>e.size)))}</h2></div></div>`:''}
+ <div class="ranked">${rows.map(([name,v],i)=>{
+ const groups=active.filter(r=>r.host===name)
+ const childMB=sum(groups.flatMap(r=>r.entries.filter(e=>e.alive).map(e=>e.size)))
+ return `<details ${ai&&i===0?'open':''}><summary><span class="mark">${i+1}</span><div class="grow"><div class="line"><b>${name}</b>${v.toFixed(1)} GB</div><div class="bar"><i style="width:${v/processGB*100}%"></i></div></div></summary>
+ <div class="breakdown"><div class="line">宿主与其他进程 <b>${(v-childMB/1024).toFixed(2)} GB</b></div>
+ ${groups.map(r=>{
+ const live=r.entries.filter(e=>e.alive)
+ const idx=pending.findIndex(item=>item.id===r.id)
+ return live.length?`<button class="line" ${idx<0||stale?'disabled':''} onclick="inspect(${idx},'${ai?'ai':'top'}')"><span>${r.app==='Playwright'?'MCP':r.app==='Vite'?'开发服务':'测试'} · ${r.app} × ${live.length}</span><span>${mb(sum(live.map(e=>e.size)))} ${idx>=0?'›':''}</span></button>`:''
+ }).join('')}</div></details>`
+ }).join('')}</div>
+ <small class="end">${ai?'展开查看宿主与派生负载。工作目录不代表会话归属。':'条形长度按进程实占计算。展开可查看关联负载。'}</small>`)
+}
+function prefs(){return panel('偏好设置',header('偏好设置')+`<div class="well line">外观<button onclick="toggleTheme()">切换明暗</button></div><small>仅演示设置入口。正式版保留现有系统跟随与自定义强调色。</small>`)}
+function panel(title,content){
+ return `<section class="popover-column"><div class="caption">${title}</div>
+ <div class="sim-menubar-pill"><svg width="14" height="14" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" opacity=".3"/><path d="M8 2a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>${stale?'—':processGB.toFixed(1)+' GB'}</div>
+ <div class="popover-beak"></div><div class="nspopover-frame">${content}</div></section>`
+}
+function renderStage(){
+ const screens={home,top:()=>apps(false),ai:()=>apps(true),records,pick,working,settings:prefs}
+ document.getElementById('stage-wrap').innerHTML=gallery&&mode==='home'?home()+pick(pending[0])+apps(true):screens[mode]()
+ if(mode==='home')document.querySelector('.items').scrollTop=listOffset
+ document.querySelectorAll('.proto-toolbar button,.proto-toolbar select').forEach(e=>e.disabled=busy)
+ document.getElementById('layout').textContent=gallery?'单屏模式':'并排预览'
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(document.querySelector('.note-drawer.open')) toggleNotes();else back()}})
+  const NOTE_KEY = "headroom_09";
+  function toggleNotes() { document.getElementById("note-drawer").classList.toggle("open"); }
+  function saveNotes() {
+    try {
+      localStorage.setItem(NOTE_KEY, document.getElementById("note-area").value);
+      document.getElementById("note-status").textContent = "(已自动保存)";
+    } catch (e) {}
+  }
+  function exportNotes() {
+    const blob = new Blob([document.getElementById("note-area").value], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "headroom-prototype-notes.txt";
+    a.click();
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    try {
+      const saved = localStorage.getItem(NOTE_KEY);
+      if (saved) document.getElementById("note-area").value = saved;
+    } catch (e) {}
+    resetView();
+  });
+</script>
+</body>
+</html>

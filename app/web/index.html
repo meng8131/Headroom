@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Headroom</title>
+<link rel="stylesheet" href="tokens.css">
 <style>
   :root,
   html[data-effective-theme="light"] {
@@ -139,8 +140,8 @@
     overflow: hidden;
     /* 100% transparent so native NSPopover blur & desktop depth pass straight through */
     background: transparent;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", sans-serif;
-    font-size: 13px;
+    font-family: var(--font-ui);
+    font-size:var(--type-body);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
   }
@@ -149,8 +150,8 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
-    padding: 12px 14px 10px;
-    gap: 10px;
+    padding: var(--space-5) var(--space-6) var(--space-4);
+    gap: var(--space-4);
   }
 
   .view-pane {
@@ -158,25 +159,14 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    gap: 10px;
+    gap: var(--space-4);
   }
 
   /* 1. Apple Control Center Minimal Header (No heavy box/pill chrome) */
-  .cc-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 2px 2px 0;
-  }
   .cc-title-group {
     display: flex;
     align-items: center;
     gap: 7px;
-  }
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
   .status-led {
     width: 7px;
@@ -186,100 +176,18 @@
     box-shadow: 0 0 6px var(--accent-glow);
     transition: background 0.2s ease, box-shadow 0.2s ease;
   }
-  .cc-title {
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: -0.15px;
-    color: var(--text-primary);
-  }
-  .cc-subtitle {
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .icon-btn {
-    appearance: none;
-    border: none;
-    background: var(--btn-bg);
-    color: var(--text-secondary);
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background 0.14s, color 0.14s, transform 0.14s;
-  }
-  .icon-btn:hover {
-    background: var(--btn-hover);
-    color: var(--text-primary);
-  }
-  .icon-btn:active {
-    transform: scale(0.92);
-  }
-  .icon-btn.spinning svg {
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  /* 2. Dual Translucent Platters (macOS Control Center Modules) */
-  .platter-grid {
-    display: grid;
-    grid-template-columns: 1.36fr 1fr;
-    gap: 8px;
-  }
-
   .platter {
     background: var(--well-bg);
     border: 1px solid var(--well-border);
     box-shadow: var(--well-shadow);
     border-radius: 14px;
-    padding: 12px 13px;
+    padding: var(--space-5) 13px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 7px;
   }
 
-  .platter-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-secondary);
-  }
-  .platter-sub {
-    font-size: 10.5px;
-    font-weight: 500;
-    color: var(--text-tertiary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .metric-hero {
-    display: flex;
-    align-items: baseline;
-    gap: 3px;
-  }
-  .metric-val {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.7px;
-    line-height: 1.05;
-    font-variant-numeric: tabular-nums;
-  }
-  .metric-unit {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-secondary);
-  }
-
-  /* 4-Color Storage/Memory Bar */
   .mem-bar-track {
     width: 100%;
     height: 6px;
@@ -297,19 +205,19 @@
   .legend-2x2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 3px 8px;
+    gap: 3px var(--space-3);
   }
   .leg-cell {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 10px;
+    font-size:var(--type-caption);
     color: var(--text-secondary);
   }
   .leg-name {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     white-space: nowrap;
   }
   .leg-dot {
@@ -319,260 +227,31 @@
     flex-shrink: 0;
   }
   .leg-num {
-    font-weight: 600;
+    font-weight:var(--strong);
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
   }
 
-  .ledger-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 3.5px;
-    padding-top: 5px;
-    border-top: 0.5px solid var(--divider);
-  }
-  .ledger-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 10.5px;
-    color: var(--text-secondary);
-  }
-  .ledger-num {
-    font-weight: 600;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* 3. Contextual Action Banner */
-  .action-strip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 7px 11px;
-    border-radius: 11px;
-    background: var(--well-bg);
-    border: 1px solid var(--well-border);
-    gap: 8px;
-  }
-  .action-strip.warn {
-    background: var(--tint-orange-bg);
-    border-color: rgba(249, 115, 22, 0.25);
-  }
-  .strip-text {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .action-strip.warn .strip-text {
-    color: var(--text-primary);
-    font-weight: 600;
-  }
   .primary-pill-btn {
     appearance: none;
     border: none;
     background: var(--c-app);
     color: var(--accent-on-solid);
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3.5px 10px;
+    font-size:var(--type-caption);
+    font-weight:var(--strong);
+    padding: 3.5px var(--space-4);
     border-radius: 999px;
-    cursor: pointer;
+    cursor: default;
     white-space: nowrap;
     transition: opacity 0.14s, transform 0.12s, background 0.2s;
   }
-  .primary-pill-btn:hover { opacity: 0.92; }
+  .primary-pill-btn:enabled:hover { opacity: 0.92; }
   .primary-pill-btn:active { transform: scale(0.96); }
-  .primary-pill-btn:disabled { opacity: 0.5; cursor: wait; }
-
-  /* 4. Native macOS NSSegmentedControl */
-  .ns-segmented {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 2.5px;
-    border-radius: 9px;
-    background: var(--seg-well-bg);
-    gap: 2px;
-  }
-  .ns-seg-item {
-    appearance: none;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 11.5px;
-    font-weight: 500;
-    padding: 4px 8px;
-    border-radius: 7px;
-    cursor: default;
-    transition: all 0.14s ease;
-  }
-  .ns-seg-item.active {
-    background: var(--seg-knob-bg);
-    color: var(--text-primary);
-    font-weight: 600;
-    box-shadow: var(--seg-knob-shadow);
-  }
-
-  /* 5. Main Content Area (Floats directly on naked NSPopover glass like reference screenshot!) */
-  .list-platter {
-    flex: 1;
-    min-height: 0;
-    background: transparent;
-    border: none;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  /* Clean SF-Symbol Subbar inside AI Tab */
-  .ai-filter-bar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 3px;
-    padding: 2px 0 6px;
-    border-bottom: 1px solid var(--divider);
-  }
-  .ai-filter-btn {
-    appearance: none;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 11px;
-    font-weight: 500;
-    padding: 4px 4px;
-    border-radius: 7px;
-    cursor: default;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    white-space: nowrap;
-    transition: all 0.12s;
-  }
-  .ai-filter-btn:hover {
-    color: var(--text-primary);
-    background: var(--row-hover);
-  }
-  .ai-filter-btn.active {
-    background: var(--tint-green-bg);
-    color: var(--tint-green-fg);
-    font-weight: 600;
-  }
-
-  .scroll-view {
-    flex: 1;
-    overflow-y: auto;
-    padding: 2px 0;
-  }
-  .scroll-view::-webkit-scrollbar { width: 4px; }
-  .scroll-view::-webkit-scrollbar-thumb {
-    background: var(--text-tertiary);
-    border-radius: 99px;
-  }
-
-  .row-item {
-    display: flex;
-    flex-direction: column;
-    padding: 6px 6px;
-    border-radius: 9px;
-    transition: background 0.12s ease;
-  }
-  .row-item.expandable {
-    cursor: pointer;
-  }
-  .row-item:hover {
-    background: var(--row-hover);
-  }
-  .row-main-line {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    width: 100%;
-  }
-
-  .app-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    object-fit: contain;
-    flex-shrink: 0;
-  }
-  .app-icon-fallback {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    background: var(--tint-green-bg);
-    color: var(--tint-green-fg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: 600;
-    flex-shrink: 0;
-  }
-
-  .row-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3.5px;
-  }
-  .row-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .row-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    min-width: 0;
-    flex: 1;
-  }
-  .row-title {
-    font-size: 12.5px;
-    font-weight: 500;
-    letter-spacing: -0.1px;
-    color: var(--text-primary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .expand-chevron {
-    color: var(--text-tertiary);
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-    flex-shrink: 0;
-  }
-  .row-item.expanded .expand-chevron {
-    transform: rotate(90deg);
-    color: var(--text-secondary);
-  }
-  .row-value {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .unit-dim {
-    font-size: 10.5px;
-    font-weight: 500;
-    color: var(--text-secondary);
-    margin-left: 1.5px;
-  }
 
   .row-bar-line {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-3);
     min-height: 15px;
   }
   .bar-track {
@@ -590,83 +269,29 @@
     transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .row-caption {
-    font-size: 10.5px;
-    font-weight: 500;
+    font-size:var(--type-caption);
+    font-weight:var(--regular);
     color: var(--text-tertiary);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  /* Hover-Reveal Action Pills (Apple HIG pattern: clean at rest, revealed on row hover) */
-  .hover-actions {
-    display: none;
-    align-items: center;
-    gap: 4px;
-  }
-  .row-item:hover .hover-actions,
-  .row-item.expanded .hover-actions {
-    display: inline-flex;
-  }
-  .row-item.has-hover-actions:hover .hide-on-hover {
-    display: none;
-  }
-
-  /* Inline Subprocess Drawer (Accordion) */
-  .subproc-drawer {
-    margin-top: 6px;
-    margin-left: 37px;
-    padding: 5px 8px;
-    border-radius: 8px;
-    background: var(--seg-well-bg);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .subproc-line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 10.5px;
-    color: var(--text-secondary);
-    gap: 8px;
-  }
-  .subproc-role {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-  }
-  .subproc-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
-  }
-
-  /* Restrained Apple HIG Secondary Action Pills (Neutral until hovered!) */
-  .action-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 2px;
-  }
   .hig-pill-btn {
     appearance: none;
     border: 1px solid var(--well-border);
     background: var(--btn-bg);
     color: var(--text-primary);
-    font-size: 10.5px;
-    font-weight: 500;
+    font-size:var(--type-caption);
+    font-weight:var(--regular);
     padding: 2.5px 9px;
-    border-radius: 8px;
-    cursor: pointer;
+    border-radius:var(--radius-control);
+    cursor: default;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     transition: all 0.12s ease;
   }
-  .hig-pill-btn:hover {
+  .hig-pill-btn:enabled:hover {
     background: var(--c-app);
     color: var(--accent-on-solid);
     border-color: transparent;
@@ -676,109 +301,26 @@
     color: #fff;
     border-color: transparent;
   }
-  .hig-pill-btn:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  .tag-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 6px;
-    border-radius: 999px;
-    font-size: 9.5px;
-    font-weight: 600;
-    background: var(--btn-bg);
-    color: var(--text-secondary);
-  }
-  .tag-badge.green { background: var(--tint-green-bg); color: var(--tint-green-fg); }
-  .tag-badge.healthy { background: var(--status-healthy-bg); color: var(--status-healthy-fg); }
-  .tag-badge.orange { background: var(--tint-orange-bg); color: var(--tint-orange-fg); }
-
-  /* AI Summary Cards (Clean macOS Settings Group Rows) */
-  .summary-stack {
-    display: flex;
-    flex-direction: column;
-    padding: 4px 0;
-  }
-  .summary-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 8px;
-    border-radius: 10px;
-    cursor: pointer;
-    gap: 10px;
-    transition: background 0.12s;
-  }
-  .summary-row:hover {
-    background: var(--row-hover);
-  }
-  .summary-row + .summary-row {
-    border-top: 1px solid var(--divider);
-  }
-  .sum-icon-box {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    background: var(--tint-green-bg);
-    color: var(--tint-green-fg);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .sum-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .sum-title {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .sum-desc {
-    font-size: 10.5px;
-    color: var(--text-secondary);
-  }
-  .sum-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-  }
-  .chevron {
-    color: var(--text-tertiary);
-  }
 
   /* 6. Minimal macOS Popover Footer (with subtle top hairline like reference screenshot) */
   .cc-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 2px 0;
+    padding: var(--space-3) 2px 0;
     border-top: 1px solid var(--divider);
-    font-size: 11px;
+    font-size:var(--type-caption);
     color: var(--text-tertiary);
     font-variant-numeric: tabular-nums;
   }
   .footer-right {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-3);
   }
   .footer-version {
-    font-size: 11px;
-    font-weight: 500;
+    font-size:var(--type-caption);
+    font-weight:var(--regular);
     color: var(--text-tertiary);
     font-variant-numeric: tabular-nums;
   }
@@ -787,13 +329,13 @@
     border: 1px solid var(--well-border);
     background: var(--btn-bg);
     color: var(--text-primary);
-    font-size: 11.5px;
-    font-weight: 500;
-    cursor: pointer;
-    padding: 4px 12px;
-    border-radius: 7px;
+    font-size:var(--type-detail);
+    font-weight:var(--regular);
+    cursor: default;
+    padding: var(--space-1) var(--space-5);
+    border-radius:var(--radius-control);
   }
-  .text-link-btn:hover {
+  .text-link-btn:enabled:hover {
     background: var(--btn-hover);
   }
 
@@ -805,27 +347,28 @@
     padding: 2px 2px 2px;
   }
   .back-btn {
+    min-height: var(--toolbar-size);
     justify-self: start;
     appearance: none;
     border: none;
     background: var(--btn-bg);
     color: var(--text-primary);
-    font-size: 11.5px;
-    font-weight: 600;
-    padding: 4px 10px 4px 7px;
-    border-radius: 8px;
-    cursor: pointer;
+    font-size:var(--type-detail);
+    font-weight:var(--strong);
+    padding: var(--space-1) var(--space-4) var(--space-1) 7px;
+    border-radius:var(--radius-control);
+    cursor: default;
     display: inline-flex;
     align-items: center;
     gap: 3px;
     transition: background 0.14s;
   }
-  .back-btn:hover {
+  .back-btn:enabled:hover {
     background: var(--btn-hover);
   }
   .subview-title {
-    font-size: 13px;
-    font-weight: 600;
+    font-size:var(--type-body);
+    font-weight:var(--strong);
     color: var(--text-primary);
     letter-spacing: -0.15px;
   }
@@ -839,14 +382,14 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-4);
     padding-bottom: 4px;
   }
   .settings-section-lbl {
-    font-size: 10.5px;
-    font-weight: 600;
+    font-size:var(--type-caption);
+    font-weight:var(--strong);
     color: var(--text-tertiary);
-    padding: 2px 4px 0;
+    padding: 2px var(--space-1) 0;
     letter-spacing: 0.2px;
   }
 
@@ -854,7 +397,7 @@
     background: var(--settings-card-bg);
     border: 1px solid var(--well-border);
     box-shadow: var(--well-shadow);
-    border-radius: 13px;
+    border-radius:var(--radius-card);
     overflow: hidden;
     flex-shrink: 0;
   }
@@ -862,15 +405,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 12px;
-    gap: 10px;
+    padding: var(--space-4) var(--space-5);
+    gap: var(--space-4);
   }
   .pref-row + .pref-row {
     border-top: 1px solid var(--divider);
   }
   .pref-label {
-    font-size: 12.5px;
-    font-weight: 500;
+    font-size:var(--type-body);
+    font-weight:var(--regular);
     color: var(--text-primary);
     white-space: nowrap;
   }
@@ -879,7 +422,7 @@
     display: inline-flex;
     align-items: center;
     padding: 2px;
-    border-radius: 8px;
+    border-radius:var(--radius-control);
     background: var(--seg-well-bg);
     border: 0.5px solid var(--well-border);
     gap: 2px;
@@ -889,21 +432,21 @@
     border: none;
     background: transparent;
     color: var(--text-secondary);
-    font-size: 11px;
-    font-weight: 500;
+    font-size:var(--type-caption);
+    font-weight:var(--regular);
     padding: 3.5px 9px;
-    border-radius: 6px;
-    cursor: pointer;
+    border-radius:var(--radius-small);
+    cursor: default;
     transition: all 0.14s ease;
     white-space: nowrap;
   }
-  .theme-seg-btn:hover {
+  .theme-seg-btn:enabled:hover {
     color: var(--text-primary);
   }
   .theme-seg-btn.active {
     background: var(--seg-knob-bg);
     color: var(--text-primary);
-    font-weight: 600;
+    font-weight:var(--strong);
     box-shadow: var(--seg-knob-shadow);
   }
 
@@ -919,7 +462,7 @@
     height: 18px;
     border-radius: 50%;
     border: none;
-    cursor: pointer;
+    cursor: default;
     padding: 0;
     transition: transform 0.14s ease, box-shadow 0.14s ease;
     flex-shrink: 0;
@@ -933,9 +476,10 @@
   }
 
   .swatch-plus {
+    padding: 0;
     appearance: none;
-    width: 19px;
-    height: 19px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     border: 1px solid var(--well-border);
     background: var(--btn-bg);
@@ -943,9 +487,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 500;
+    cursor: default;
+    font-size:var(--type-body);
+    font-weight:var(--regular);
     line-height: 1;
     transition: all 0.14s ease;
     flex-shrink: 0;
@@ -964,10 +508,10 @@
 
   .custom-color-tray {
     border-top: 1px solid var(--divider);
-    padding: 9px 12px;
+    padding: 9px var(--space-5);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-3);
     background: rgba(128, 128, 128, 0.04);
   }
   .hue-slider {
@@ -981,7 +525,7 @@
       #22c55e 42%, #06b6d4 58%, #3b82f6 74%,
       #8b5cf6 87%, #ec4899 100%);
     outline: none;
-    cursor: pointer;
+    cursor: default;
   }
   .hue-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -991,20 +535,20 @@
     background: #fff;
     border: 2px solid var(--c-app);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-    cursor: pointer;
+    cursor: default;
   }
   .hex-input-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    font-size: 10.5px;
+    gap: var(--space-3);
+    font-size:var(--type-caption);
     color: var(--text-secondary);
   }
   .hex-field-wrap {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
   }
   .hex-preview-chip {
     width: 14px;
@@ -1016,13 +560,13 @@
   .hex-input {
     width: 78px;
     padding: 3px 7px;
-    border-radius: 6px;
+    border-radius:var(--radius-small);
     border: 1px solid var(--well-border);
     background: var(--seg-well-bg);
     color: var(--text-primary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    font-weight: 600;
+    font-family: var(--font-ui);
+    font-size:var(--type-caption);
+    font-weight:var(--strong);
     text-transform: uppercase;
     outline: none;
     user-select: text;
@@ -1033,160 +577,25 @@
     gap: 9px;
   }
   .harmonizer-note {
-    font-size: 10.5px;
+    font-size:var(--type-caption);
     color: var(--text-secondary);
-    padding-top: 6px;
+    padding-top: var(--space-2);
     border-top: 0.5px solid var(--divider);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-3);
   }
 </style>
+<link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
   <div class="popover-shell">
-    <!-- ==================== MAIN DASHBOARD VIEW ==================== -->
-    <div class="view-pane" id="dashboard-view">
-      <!-- 1. Control Center Minimal Header -->
-      <header class="cc-header">
-        <div class="cc-title-group">
-          <span class="status-led"></span>
-          <span class="cc-title">Headroom</span>
-          <span class="cc-subtitle" id="headroom-sub">93% 余量</span>
-        </div>
-        <div class="header-actions">
-          <button class="icon-btn" id="settings-btn" title="偏好设置 (外观与强调色)" onclick="openSettingsView()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3.2"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
-            </svg>
-          </button>
-          <button class="icon-btn" id="refresh-btn" title="立即极速扫描 (libproc)" onclick="triggerRefresh()">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.7M13.5 2v2.8h-2.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      <!-- 2. Dual Translucent Platters -->
-      <section class="platter-grid">
-        <!-- Left Platter: Live Footprint & 4-Color Bar -->
-        <div class="platter">
-          <div class="platter-label">
-            <span>进程真实占用</span>
-            <span class="platter-sub" id="reported-sub">面板 63.2 / 128G</span>
-          </div>
-          <div class="metric-hero">
-            <span class="metric-val" id="fp-number">29.88</span>
-            <span class="metric-unit">GB</span>
-          </div>
-          <div class="mem-bar-track">
-            <div class="mem-seg" id="seg-app" style="width: 23.3%; background: var(--c-app);"></div>
-            <div class="mem-seg" id="seg-pool" style="width: 19.6%; background: var(--c-bar-pool);"></div>
-            <div class="mem-seg" id="seg-wired" style="width: 6.4%; background: var(--c-bar-wired);"></div>
-            <div class="mem-seg" id="seg-cache" style="width: 25.8%; background: var(--c-bar-cache);"></div>
-          </div>
-          <div class="legend-2x2">
-            <div class="leg-cell">
-              <span class="leg-name"><i class="leg-dot" style="background: var(--c-app);"></i>实占</span>
-              <span class="leg-num" id="leg-app">29.9G</span>
-            </div>
-            <div class="leg-cell">
-              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-pool);"></i>热备</span>
-              <span class="leg-num" id="leg-pool">25.1G</span>
-            </div>
-            <div class="leg-cell">
-              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-wired);"></i>内核</span>
-              <span class="leg-num" id="leg-wired">8.2G</span>
-            </div>
-            <div class="leg-cell">
-              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-cache);"></i>缓存</span>
-              <span class="leg-num" id="leg-cache">33.0G</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Platter: Lifetime Savings -->
-        <div class="platter">
-          <div class="platter-label">
-            <span>累计夺回余量</span>
-            <span class="platter-sub" id="sig-sub">10 规则守护</span>
-          </div>
-          <div class="metric-hero">
-            <span class="metric-val" style="color: var(--tint-aqua-fg);" id="saved-number">8.96</span>
-            <span class="metric-unit" style="color: var(--tint-aqua-fg);">GB</span>
-          </div>
-          <div class="ledger-rows">
-            <div class="ledger-row">
-              <span>清理冗余进程</span>
-              <span class="ledger-num" id="stat-procs">62 个</span>
-            </div>
-            <div class="ledger-row">
-              <span>释放冲突端口</span>
-              <span class="ledger-num" id="stat-ports">8 个</span>
-            </div>
-            <div class="ledger-row">
-              <span>fseventsd 监控</span>
-              <span class="ledger-num" style="color: var(--status-healthy-fg);" id="stat-fs">20.4 MB</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. Contextual Status / Action Strip -->
-      <section class="action-strip" id="status-banner">
-        <div class="strip-text">
-          <span id="status-icon" style="display:inline-flex;align-items:center;">
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--c-app)" stroke-width="1.8">
-              <path d="M13.5 4.5 6.5 11.5 2.5 7.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <span id="status-text">全机洁净 · 未发现双端口冲突、残留测试或膨胀 MCP</span>
-        </div>
-        <div id="status-right"></div>
-      </section>
-
-      <!-- 4. Native macOS NSSegmentedControl -->
-      <nav class="ns-segmented">
-        <button class="ns-seg-item active" id="tab-btn-0" onclick="switchTab(0)">Top 应用</button>
-        <button class="ns-seg-item" id="tab-btn-1" onclick="switchTab(1)">AI 专项</button>
-      </nav>
-
-      <!-- 5. Main List Platter -->
-      <main class="list-platter">
-        <!-- Clean SF-Symbol Subbar (No Emoji) -->
-        <div class="ai-filter-bar" id="ai-subnav" style="display: none;">
-          <button class="ai-filter-btn active" id="ai-sub-0" onclick="switchAICategory('summary')">
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
-            <span>汇总</span>
-          </button>
-          <button class="ai-filter-btn" id="ai-sub-1" onclick="switchAICategory('hosts')">
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>
-            <span id="sub-lbl-hosts">宿主</span>
-          </button>
-          <button class="ai-filter-btn" id="ai-sub-2" onclick="switchAICategory('services')">
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 1.5 3.5 9H8l-1 5.5 5.5-7.5H8l1-5.5Z" stroke-linejoin="round"/></svg>
-            <span id="sub-lbl-services">服务</span>
-          </button>
-          <button class="ai-filter-btn" id="ai-sub-3" onclick="switchAICategory('mcp')">
-            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3v3M10 3v3M4 6h8v3a4 4 0 0 1-8 0V6ZM8 13v2" stroke-linecap="round"/></svg>
-            <span id="sub-lbl-mcp">MCP</span>
-          </button>
-        </div>
-        <div class="scroll-view" id="list-container"></div>
-      </main>
-    </div>
-
-    <!-- ==================== DEDICATED SETTINGS SUBVIEW ==================== -->
+    <main class="view-pane" id="dashboard-view"></main>
     <div class="view-pane" id="settings-view" style="display: none;">
       <header class="subview-header">
         <button class="back-btn" onclick="closeSettingsView()">
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M10 3.5 5.5 8 10 12.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>返回看板</span>
+          <span>返回</span>
         </button>
         <span class="subview-title">偏好设置</span>
         <div class="subview-right">
@@ -1210,13 +619,13 @@
             <div class="swatch-group" id="swatch-group"></div>
           </div>
           <div class="custom-color-tray" id="custom-color-tray" style="display: none;">
-            <input type="range" min="0" max="359" value="160" class="hue-slider" id="custom-hue-slider"
+            <input type="range" min="0" max="359" value="160" class="hue-slider" aria-label="色相" id="custom-hue-slider"
               oninput="previewHueSlide(this.value)" onchange="commitHueSlide(this.value)" />
             <div class="hex-input-row">
               <span>自定义色值（回车或失焦保存）</span>
               <div class="hex-field-wrap">
                 <span class="hex-preview-chip"></span>
-                <input type="text" class="hex-input" id="custom-hex-input" value="#10B981" maxlength="7"
+                <input type="text" class="hex-input" aria-label="自定义色值" id="custom-hex-input" value="#10B981" maxlength="7"
                   oninput="previewHexInput(this.value)" onchange="commitHexInput(this.value)" />
               </div>
             </div>
@@ -1225,10 +634,10 @@
 
         <div class="settings-section-lbl">实时效果预览</div>
         <section class="platter preview-platter">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);">
             <div class="cc-title-group">
               <span class="status-led"></span>
-              <span style="font-size:12px;font-weight:600;color:var(--text-primary);">四色闭合内存对账 &amp; 应用占比</span>
+              <span style="font-size:var(--type-detail);font-weight:var(--strong);color:var(--text-primary);">示例配色</span>
             </div>
             <button class="primary-pill-btn" type="button" onclick="closeSettingsView()">完成预览</button>
           </div>
@@ -1240,20 +649,20 @@
           </div>
           <div class="legend-2x2">
             <div class="leg-cell">
-              <span class="leg-name"><i class="leg-dot" style="background: var(--c-app);"></i>实占</span>
-              <span class="leg-num" id="prev-leg-app">29.9G</span>
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-app);"></i>进程实占</span>
+              <span class="leg-num" id="prev-leg-app">29.9 GB</span>
             </div>
             <div class="leg-cell">
-              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-pool);"></i>热备</span>
-              <span class="leg-num" id="prev-leg-pool">25.1G</span>
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-pool);"></i>未归因差额</span>
+              <span class="leg-num" id="prev-leg-pool">25.1 GB</span>
             </div>
             <div class="leg-cell">
-              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-wired);"></i>内核</span>
-              <span class="leg-num" id="prev-leg-wired">8.2G</span>
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-wired);"></i>锁定与压缩</span>
+              <span class="leg-num" id="prev-leg-wired">8.2 GB</span>
             </div>
             <div class="leg-cell">
-              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-cache);"></i>缓存</span>
-              <span class="leg-num" id="prev-leg-cache">33.0G</span>
+              <span class="leg-name"><i class="leg-dot" style="background: var(--c-bar-cache);"></i>文件缓存</span>
+              <span class="leg-num" id="prev-leg-cache">33.0 GB</span>
             </div>
           </div>
           <div class="row-bar-line" style="padding-top:2px;">
@@ -1263,7 +672,7 @@
             <span class="row-caption" id="prev-accent-label">#10B981 · 热带青柠绿</span>
           </div>
           <div class="harmonizer-note">
-            <span id="harmonizer-status">四色对账条：标准原色（无邻近撞色）</span>
+            <span id="harmonizer-status">示例色条：标准原色（无邻近撞色）</span>
           </div>
         </section>
       </div>
@@ -1273,28 +682,15 @@
     <footer class="cc-footer">
       <span id="footer-meta">上次采样 --:--:--</span>
       <div class="footer-right">
-        <span class="footer-version" id="app-version">v0.1.2</span>
+        <span class="footer-version" id="app-version">v0.2.0</span>
         <button class="text-link-btn" onclick="quitApp()">退出</button>
       </div>
     </footer>
   </div>
 
 <script>
-  let currentTab = 0;
-  let currentAICategory = "summary";
-  let currentMainView = "dashboard"; // "dashboard" | "settings"
-  let latestReport = null;
-  let feedbackToast = "";
-  let expandedPids = new Set();
-  let lastFpVal = null;
-  let lastSavedVal = null;
+  let currentMainView = "dashboard";
   let lastSampleTime = "";
-
-  function formatNowHMS() {
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  }
 
   function updateVersionLabel(ver) {
     if (!ver) return;
@@ -1399,19 +795,19 @@
     let barPool  = isDark ? "#22D3EE" : "#06B6D4";
     let barWired = isDark ? "#FB923C" : "#F97316";
     let barCache = isDark ? "#60A5FA" : "#3B82F6";
-    let collisionNote = "四色对账条：标准原色（无邻近撞色）";
+    let collisionNote = "示例色条：标准原色（无邻近撞色）";
 
     if (s > 18) {
       const fallbackGreen = isDark ? "#34D399" : "#10B981";
       if (hueDist(h, 188) < 21) {
         barPool = fallbackGreen;
-        collisionNote = "防撞色已生效：强调色近青色 →「② 热备」自动让位为青柠绿";
+        collisionNote = "防撞色已生效：强调色近青色 →「② 未归因差额」自动让位为青柠绿";
       } else if (hueDist(h, 25) < 24) {
         barWired = fallbackGreen;
-        collisionNote = "防撞色已生效：强调色近橙色 →「③ 内核」自动让位为青柠绿";
+        collisionNote = "防撞色已生效：强调色近橙色 →「③ 锁定与压缩」自动让位为青柠绿";
       } else if (hueDist(h, 217) < 20) {
         barCache = fallbackGreen;
-        collisionNote = "防撞色已生效：强调色近蓝色 →「④ 缓存」自动让位为青柠绿";
+        collisionNote = "防撞色已生效：强调色近蓝色 →「④ 文件缓存」自动让位为青柠绿";
       }
     }
 
@@ -1441,13 +837,13 @@
       const dotsHtml = ACCENT_PRESETS.map((p) => {
         const active = !isCustom && p.hex === hex;
         return `<button type="button" class="swatch-dot ${active ? 'active' : ''}"
-                  title="${p.name} (${p.hex})"
+                  aria-label="${p.name}" aria-pressed="${active}" title="${p.name} (${p.hex})"
                   style="background:${p.hex}; --swatch-color:${p.hex};"
                   onclick="selectAccentPreset('${p.hex}')"></button>`;
       }).join("");
       const plusState = isCustom ? "active" : (customPickerOpen ? "open" : "");
       groupEl.innerHTML = dotsHtml +
-        `<button type="button" class="swatch-plus ${plusState}" title="自定义强调色" onclick="toggleCustomColorTray()">+</button>`;
+        `<button type="button" class="swatch-plus ${plusState}" aria-label="自定义强调色" title="自定义强调色" onclick="toggleCustomColorTray()">${glyph('plus')}</button>`;
     }
 
     const trayEl = document.getElementById("custom-color-tray");
@@ -1492,6 +888,7 @@
   }
 
   function openSettingsView() {
+    if (!canOpenSettings()) return;
     currentMainView = "settings";
     document.getElementById("dashboard-view").style.display = "none";
     document.getElementById("settings-view").style.display = "flex";
@@ -1658,527 +1055,6 @@
     applyThemeToDOM();
   }
 
-  function animateNumber(elId, fromVal, toVal, decimals = 2) {
-    const el = document.getElementById(elId);
-    if (!el) return;
-    if (fromVal === null || Math.abs(fromVal - toVal) < 0.01) {
-      el.textContent = toVal.toFixed(decimals);
-      return;
-    }
-    const start = performance.now();
-    const duration = 320;
-    function step(now) {
-      const t = Math.min(1, (now - start) / duration);
-      const ease = 1 - Math.pow(1 - t, 3);
-      const cur = fromVal + (toVal - fromVal) * ease;
-      el.textContent = cur.toFixed(decimals);
-      if (t < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
-  function toggleExpandPid(pid, ev) {
-    if (ev) ev.stopPropagation();
-    if (expandedPids.has(pid)) expandedPids.delete(pid);
-    else expandedPids.add(pid);
-    if (latestReport) renderList(latestReport);
-  }
-
-  function switchTab(idx) {
-    currentTab = idx;
-    document.getElementById("tab-btn-0").classList.toggle("active", idx === 0);
-    document.getElementById("tab-btn-1").classList.toggle("active", idx === 1);
-    document.getElementById("ai-subnav").style.display = idx === 1 ? "grid" : "none";
-    if (latestReport) renderList(latestReport);
-  }
-
-  function switchAICategory(cat) {
-    currentAICategory = cat;
-    const cats = ["summary", "hosts", "services", "mcp"];
-    cats.forEach((c, i) => {
-      const el = document.getElementById(`ai-sub-${i}`);
-      if (el) el.classList.toggle("active", c === cat);
-    });
-    if (latestReport) renderList(latestReport);
-  }
-
-  function renderReport(r) {
-    if (!r) return;
-    latestReport = r;
-    lastSampleTime = r.sampled_at || formatNowHMS();
-    updateVersionLabel(r.app_version);
-    const sys = r.system_memory || {};
-    const life = r.lifetime_stats || {};
-    const totalRam = Math.max(1, sys.total_ram_gb || 128);
-    const fpGb = r.total_process_footprint_gb || 28.65;
-    const wiredCompGb = (sys.wired_gb || 7.8) + (sys.compressed_mb || 878) / 1024.0;
-    const poolGb = Math.max(0, (sys.reported_used_gb || 58.5) - fpGb - wiredCompGb);
-    const cacheGb = sys.cached_files_gb || 34.3;
-
-    document.getElementById("headroom-sub").textContent = `${sys.free_percentage || 93}% 余量`;
-    syncFooterMeta();
-    document.getElementById("reported-sub").textContent = `面板 ${(sys.reported_used_gb || 58.5).toFixed(1)} / ${totalRam.toFixed(0)}G`;
-    animateNumber("fp-number", lastFpVal, fpGb, 2);
-    lastFpVal = fpGb;
-
-    const wApp = `${Math.min(100, (fpGb / totalRam) * 100).toFixed(1)}%`;
-    const wPool = `${Math.min(100, (poolGb / totalRam) * 100).toFixed(1)}%`;
-    const wWired = `${Math.min(100, (wiredCompGb / totalRam) * 100).toFixed(1)}%`;
-    const wCache = `${Math.min(100, (cacheGb / totalRam) * 100).toFixed(1)}%`;
-
-    document.getElementById("seg-app").style.width = wApp;
-    document.getElementById("seg-pool").style.width = wPool;
-    document.getElementById("seg-wired").style.width = wWired;
-    document.getElementById("seg-cache").style.width = wCache;
-
-    document.getElementById("prev-seg-app").style.width = wApp;
-    document.getElementById("prev-seg-pool").style.width = wPool;
-    document.getElementById("prev-seg-wired").style.width = wWired;
-    document.getElementById("prev-seg-cache").style.width = wCache;
-
-    document.getElementById("leg-app").textContent = `${fpGb.toFixed(1)}G`;
-    document.getElementById("leg-pool").textContent = `${poolGb.toFixed(1)}G`;
-    document.getElementById("leg-wired").textContent = `${wiredCompGb.toFixed(1)}G`;
-    document.getElementById("leg-cache").textContent = `${cacheGb.toFixed(1)}G`;
-
-    document.getElementById("prev-leg-app").textContent = `${fpGb.toFixed(1)}G`;
-    document.getElementById("prev-leg-pool").textContent = `${poolGb.toFixed(1)}G`;
-    document.getElementById("prev-leg-wired").textContent = `${wiredCompGb.toFixed(1)}G`;
-    document.getElementById("prev-leg-cache").textContent = `${cacheGb.toFixed(1)}G`;
-
-    document.getElementById("sig-sub").textContent = `${life.signature_count || 10} 规则守护`;
-    const savedGb = life.lifetime_footprint_gb || 8.96;
-    animateNumber("saved-number", lastSavedVal, savedGb, 2);
-    lastSavedVal = savedGb;
-    document.getElementById("stat-procs").textContent = `${life.lifetime_processes_cleaned || 62} 个`;
-    document.getElementById("stat-ports").textContent = `${life.lifetime_ports_freed || 8} 个`;
-    const fsMb = r.fseventsd_watchdog ? r.fseventsd_watchdog.footprint_mb : 19.6;
-    document.getElementById("stat-fs").textContent = `${fsMb.toFixed(1)} MB`;
-
-    const findings = r.findings || [];
-    const banner = document.getElementById("status-banner");
-    const statusIcon = document.getElementById("status-icon");
-    const statusText = document.getElementById("status-text");
-    const statusRight = document.getElementById("status-right");
-    const checkSvg = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--c-app)" stroke-width="1.8"><path d="M13.5 4.5 6.5 11.5 2.5 7.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-    const warnSvg = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="var(--tint-orange-fg)" stroke-width="1.8"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5M8 11h.01" stroke-linecap="round"/></svg>`;
-    if (feedbackToast) {
-      banner.classList.remove("warn");
-      statusIcon.innerHTML = checkSvg;
-      statusText.textContent = feedbackToast;
-      statusRight.innerHTML = `<span class="tag-badge healthy">已入账</span>`;
-    } else if (findings.length === 0) {
-      banner.classList.remove("warn");
-      statusIcon.innerHTML = checkSvg;
-      statusText.textContent = "全机洁净 · 未发现双端口服务、残留测试或膨胀 MCP";
-      statusRight.innerHTML = "";
-    } else {
-      banner.classList.add("warn");
-      statusIcon.innerHTML = warnSvg;
-      const sumMb = findings.reduce((a, b) => a + (b.footprint_mb || 0), 0);
-      statusText.textContent = `发现 ${findings.length} 项可优化膨胀 (约 ${sumMb.toFixed(0)} MB)`;
-      statusRight.innerHTML = `<button class="primary-pill-btn" onclick="triggerReclaim('ALL', this)">一键释放</button>`;
-    }
-
-    const trees = r.top_trees || [];
-    const ai = r.ai_ecosystem_telemetry || {};
-    const hostsCount = (ai.active_ai_hosts || []).length;
-    const svcCount =
-      ((ai.spawned_dev_services || []).length) +
-      ((ai.test_and_sandbox_runners || []).length) +
-      ((ai.orphan_ghost_processes || []).length);
-    const mcpCount = (ai.mcp_config_audit || r.ecosystem_mcp_audit || []).length;
-
-    document.getElementById("tab-btn-0").textContent = `Top 应用 (${trees.length})`;
-    document.getElementById("tab-btn-1").textContent = `AI 专项 (${hostsCount + svcCount})`;
-    document.getElementById("sub-lbl-hosts").textContent = `宿主 (${hostsCount})`;
-    document.getElementById("sub-lbl-services").textContent = `服务 (${svcCount})`;
-    document.getElementById("sub-lbl-mcp").textContent = `MCP (${mcpCount})`;
-    renderList(r);
-  }
-
-  function renderList(r) {
-    const container = document.getElementById("list-container");
-    if (currentTab === 0) {
-      const trees = r.top_trees || [];
-      const maxFp = trees.length > 0 ? Math.max(1000, trees[0].footprint_mb) : 4500;
-      container.innerHTML = trees.map((t) => {
-        const gb = (t.footprint_mb / 1024).toFixed(2);
-        const rssGb = (t.rss_mb / 1024).toFixed(1);
-        const pct = Math.max(4, Math.min(100, (t.footprint_mb / maxFp) * 100)).toFixed(1);
-        const isExp = expandedPids.has(t.root_pid);
-        const children = t.top_children || [];
-        const iconHtml = t.icon_data_url
-          ? `<img class="app-icon" src="${t.icon_data_url}" alt="" />`
-          : `<div class="app-icon-fallback">${(t.actual_engine || "A").charAt(0).toUpperCase()}</div>`;
-        const drawerHtml = isExp && children.length > 0
-          ? `<div class="subproc-drawer" onclick="event.stopPropagation()">` +
-            children.map((c) => {
-              const btn = c.reclaimable
-                ? `<button class="hig-pill-btn" onclick="reclaimPIDs('${c.pid}', this)">回收</button>`
-                : "";
-              return `
-                <div class="subproc-line">
-                  <span class="subproc-role">PID ${c.pid} · ${c.role}</span>
-                  <div class="subproc-right">
-                    <span>${c.footprint_mb.toFixed(0)} MB</span>
-                    ${btn}
-                  </div>
-                </div>
-              `;
-            }).join("") +
-            `</div>`
-          : "";
-        return `
-          <div class="row-item expandable ${isExp ? 'expanded' : ''}" onclick="toggleExpandPid(${t.root_pid}, event)">
-            <div class="row-main-line">
-              ${iconHtml}
-              <div class="row-body">
-                <div class="row-header">
-                  <div class="row-title-wrap">
-                    <span class="row-title">${t.actual_engine}</span>
-                    <svg class="expand-chevron" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  </div>
-                  <span class="row-value">${gb}<span class="unit-dim">GB</span></span>
-                </div>
-                <div class="row-bar-line">
-                  <div class="bar-track">
-                    <div class="bar-fill" style="width: ${pct}%;"></div>
-                  </div>
-                  <span class="row-caption">${t.proc_count} 进程 · RSS ${rssGb}G</span>
-                </div>
-              </div>
-            </div>
-            ${drawerHtml}
-          </div>
-        `;
-      }).join("");
-      return;
-    }
-
-    const ai = r.ai_ecosystem_telemetry || {};
-    const devs = ai.spawned_dev_services || [];
-    const tests = ai.test_and_sandbox_runners || [];
-    const ghosts = ai.orphan_ghost_processes || [];
-    const hosts = ai.active_ai_hosts || [];
-    const mcps = ai.mcp_config_audit || r.ecosystem_mcp_audit || [];
-
-    const totalHostMb = hosts.reduce((a, b) => a + (b.total_footprint_mb || 0), 0);
-    const totalWorkloadMb = hosts.reduce((a, b) => a + (b.workload_footprint_mb || 0), 0);
-    const totalServicesCount = devs.length + tests.length + ghosts.length;
-    const totalServicesMb =
-      devs.reduce((a, b) => a + (b.footprint_mb || 0), 0) +
-      tests.reduce((a, b) => a + (b.footprint_mb || 0), 0) +
-      ghosts.reduce((a, b) => a + (b.footprint_mb || 0), 0);
-    const activeStdioCount = mcps.reduce((a, b) => a + ((b.enabled_stdio_mcps || []).length), 0);
-    const sleepingStdioCount = mcps.reduce((a, b) => a + ((b.disabled_stdio_mcps || []).length), 0);
-    const remoteMcpCount = mcps.reduce((a, b) => a + ((b.remote_url_mcps || []).length), 0);
-
-    if (currentAICategory === "summary") {
-      container.innerHTML = `
-        <div class="summary-stack">
-          <div class="summary-row" onclick="switchAICategory('hosts')">
-            <div class="sum-icon-box">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6h12"/></svg>
-            </div>
-            <div class="sum-main">
-              <div class="sum-title">
-                <span>AI 宿主应用</span>
-                <span class="tag-badge green">${hosts.length} 活跃</span>
-              </div>
-              <div class="sum-desc">界面本体 ${((totalHostMb - totalWorkloadMb) / 1024).toFixed(2)}G · 内部派生负载 ${totalWorkloadMb.toFixed(0)}M</div>
-            </div>
-            <div class="sum-right">
-              <span>${(totalHostMb / 1024).toFixed(2)} GB</span>
-              <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-          </div>
-
-          <div class="summary-row" onclick="switchAICategory('services')">
-            <div class="sum-icon-box">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 1.5 3.5 9H8l-1 5.5 5.5-7.5H8l1-5.5Z" stroke-linejoin="round"/></svg>
-            </div>
-            <div class="sum-main">
-              <div class="sum-title">
-                <span>本地开发服务与测试沙盒</span>
-                <span class="tag-badge ${devs.length + ghosts.length > 0 ? 'orange' : ''}">${totalServicesCount} 项</span>
-              </div>
-              <div class="sum-desc">开发栈 ${devs.length} · 测试/CUA 沙盒 ${tests.length} · 孤儿进程 ${ghosts.length}</div>
-            </div>
-            <div class="sum-right">
-              <span>${totalServicesMb.toFixed(0)} MB</span>
-              <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-          </div>
-
-          <div class="summary-row" onclick="switchAICategory('mcp')">
-            <div class="sum-icon-box">
-              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3v3M10 3v3M4 6h8v3a4 4 0 0 1-8 0V6ZM8 13v2" stroke-linecap="round"/></svg>
-            </div>
-            <div class="sum-main">
-              <div class="sum-title">
-                <span>跨工具 MCP 进程控制</span>
-                <span class="tag-badge">${mcps.length} 工具</span>
-              </div>
-              <div class="sum-desc">活跃 stdio ${activeStdioCount} · 已休眠 ${sleepingStdioCount} · 远程零开销 ${remoteMcpCount}</div>
-            </div>
-            <div class="sum-right">
-              <span>${activeStdioCount === 0 ? '零膨胀' : activeStdioCount + ' 活跃'}</span>
-              <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 4 4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-          </div>
-        </div>
-      `;
-      return;
-    }
-
-    if (currentAICategory === "hosts") {
-      const maxHostFp = hosts.length > 0 ? Math.max(1000, hosts[0].total_footprint_mb) : 4000;
-      const totalReclaimableHostMb = hosts.reduce((a, b) => a + (b.reclaimable_mb || 0), 0);
-      const allReclaimableHostPids = hosts.flatMap((h) => h.reclaimable_pids || []).join(",");
-      let topActionHtml = "";
-      if (totalReclaimableHostMb > 10 && allReclaimableHostPids) {
-        topActionHtml = `
-          <div class="row-item">
-            <div class="row-body">
-              <div class="row-header">
-                <span class="row-title" style="color: var(--text-secondary);">全部宿主可释放缓存与非核心派生</span>
-                <button class="hig-pill-btn" onclick="reclaimPIDs('${allReclaimableHostPids}', this)">一键瘦身 ${totalReclaimableHostMb.toFixed(0)}M</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-      container.innerHTML = topActionHtml + hosts.map((h) => {
-        const corePct = Math.max(3, (h.core_ui_footprint_mb / maxHostFp) * 100).toFixed(1);
-        const workPct = Math.max(0, (h.workload_footprint_mb / maxHostFp) * 100).toFixed(1);
-        const iconHtml = h.icon_data_url
-          ? `<img class="app-icon" src="${h.icon_data_url}" alt="" />`
-          : `<div class="app-icon-fallback">${(h.name || "A").charAt(0).toUpperCase()}</div>`;
-        const items = h.reclaimable_items || [];
-        const hasActions = items.length > 0;
-        const hoverBtnsHtml = hasActions
-          ? `<div class="hover-actions">` + items.map((it) => {
-              const pidsCsv = (it.pids || []).join(",");
-              return `<button class="hig-pill-btn" title="${it.label}" onclick="reclaimPIDs('${pidsCsv}', this)">${it.action_label}</button>`;
-            }).join("") + `</div>`
-          : "";
-        return `
-          <div class="row-item ${hasActions ? 'has-hover-actions' : ''}">
-            <div class="row-main-line">
-              ${iconHtml}
-              <div class="row-body">
-                <div class="row-header">
-                  <span class="row-title">${h.name}</span>
-                  <span class="row-value">${(h.total_footprint_mb / 1024).toFixed(2)}<span class="unit-dim">GB</span></span>
-                </div>
-                <div class="row-bar-line">
-                  <div class="bar-track">
-                    <div style="width: ${corePct}%; background: var(--c-app);"></div>
-                    <div style="width: ${workPct}%; background: var(--c-wired);"></div>
-                  </div>
-                  <span class="row-caption hide-on-hover">本体 ${(h.core_ui_footprint_mb / 1024).toFixed(2)}G · 派生 ${h.workload_footprint_mb.toFixed(0)}M</span>
-                  ${hoverBtnsHtml}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
-      return;
-    }
-
-    if (currentAICategory === "services") {
-      let html = "";
-      if (totalServicesCount === 0) {
-        html = `<div class="row-item"><div class="row-body"><span class="row-caption">当前无任何残留的本地开发服务、测试沙盒或孤儿进程</span></div></div>`;
-      } else {
-        devs.forEach((d) => {
-          const pidsCsv = (d.pids || [d.unit_pid]).join(",");
-          const tag = d.port_drift
-            ? `<span class="tag-badge orange">双端口冲突</span>`
-            : `<span class="tag-badge">${(d.ports || []).join(", ")}</span>`;
-          html += `
-            <div class="row-item">
-              <div class="row-body">
-                <div class="row-header">
-                  <span class="row-title">${d.project} ${tag}</span>
-                  <button class="hig-pill-btn destructive" onclick="reclaimPIDs('${pidsCsv}', this)">停止 ${d.footprint_mb.toFixed(0)}M</button>
-                </div>
-                <div class="row-caption">来自 ${d.spawned_by} · 运行 ${d.etime} · ${d.cwd}</div>
-              </div>
-            </div>
-          `;
-        });
-        tests.forEach((t) => {
-          const pidsCsv = (t.pids || [t.pid]).join(",");
-          const staleTag = t.is_stale ? `<span class="tag-badge orange">闲置</span>` : "";
-          html += `
-            <div class="row-item">
-              <div class="row-body">
-                <div class="row-header">
-                  <span class="row-title">${t.kind} ${staleTag}</span>
-                  <button class="hig-pill-btn destructive" onclick="reclaimPIDs('${pidsCsv}', this)">回收 ${t.footprint_mb.toFixed(0)}M</button>
-                </div>
-                <div class="row-caption">宿主: ${t.host} · PID ${t.pid} · 运行 ${t.etime}</div>
-              </div>
-            </div>
-          `;
-        });
-        ghosts.forEach((g) => {
-          const pidsCsv = (g.pids || [g.pid]).join(",");
-          const delTag = g.cwd_deleted ? `<span class="tag-badge orange">目录已删</span>` : "";
-          html += `
-            <div class="row-item">
-              <div class="row-body">
-                <div class="row-header">
-                  <span class="row-title">孤儿进程 (${g.ghost_origin}) ${delTag}</span>
-                  <button class="hig-pill-btn destructive" onclick="reclaimPIDs('${pidsCsv}', this)">清理 ${g.footprint_mb.toFixed(0)}M</button>
-                </div>
-                <div class="row-caption">PID ${g.pid} · 运行 ${g.etime} · ${g.command}</div>
-              </div>
-            </div>
-          `;
-        });
-      }
-      container.innerHTML = html;
-      return;
-    }
-
-    if (currentAICategory === "mcp") {
-      const allEnabledTools = mcps.filter((m) => (m.enabled_stdio_mcps || []).length > 0);
-      const allLivePids = [...new Set(mcps.flatMap((m) => m.live_pids || []))].join(",");
-      let topMcpBar = "";
-      if (allEnabledTools.length > 0) {
-        const allNames = [...new Set(allEnabledTools.flatMap((m) => m.enabled_stdio_mcps || []))].join(",");
-        topMcpBar = `
-          <div class="row-item">
-            <div class="row-body">
-              <div class="row-header">
-                <span class="row-title" style="color: var(--text-secondary);">${allEnabledTools.length} 个工具启用了本地 stdio MCP</span>
-                <button class="hig-pill-btn destructive" onclick="toggleMCP('all', '${allNames}', false, '${allLivePids}', this)">全部休眠并清理</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }
-      container.innerHTML = topMcpBar + mcps.map((m) => {
-        const enList = m.enabled_stdio_mcps || [];
-        const disList = m.disabled_stdio_mcps || [];
-        const remList = m.remote_url_mcps || [];
-        const livePidsCsv = (m.live_pids || []).join(",");
-        const liveMb = m.live_footprint_mb || 0;
-        const toolRightHtml = enList.length > 0
-          ? `<button class="hig-pill-btn destructive" onclick="toggleMCP('${m.tool}', '${enList.join(",")}', false, '${livePidsCsv}', this)">休眠 (${enList.length})${liveMb > 0 ? ' · ' + liveMb.toFixed(0) + 'M' : ''}</button>`
-          : `<span class="tag-badge green">零本地开销</span>`;
-        const chips = [
-          ...enList.map((name) => `<button class="hig-pill-btn" onclick="toggleMCP('${m.tool}', '${name}', false, '${livePidsCsv}', this)">● ${name} · 休眠</button>`),
-          ...disList.map((name) => `<button class="hig-pill-btn" style="opacity:0.65;" onclick="toggleMCP('${m.tool}', '${name}', true, '', this)">○ ${name} · 启用</button>`),
-          ...remList.map((name) => `<span class="tag-badge">${name} (远程)</span>`),
-        ].join("");
-        return `
-          <div class="row-item">
-            <div class="row-body">
-              <div class="row-header">
-                <span class="row-title">${m.tool}</span>
-                ${toolRightHtml}
-              </div>
-              <div class="action-row">${chips || '<span class="row-caption">无配置项</span>'}</div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-  }
-
-  async function triggerRefresh() {
-    const btn = document.getElementById("refresh-btn");
-    btn.classList.add("spinning");
-    feedbackToast = "";
-    try {
-      if (window.mygo) {
-        const data = await window.mygo.call("GuardianService.Scan");
-        renderReport(data);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      btn.classList.remove("spinning");
-    }
-  }
-
-  async function triggerReclaim(sigId, btnEl) {
-    if (btnEl) {
-      btnEl.disabled = true;
-      btnEl.textContent = "释放中...";
-    }
-    try {
-      if (window.mygo) {
-        const data = await window.mygo.call("GuardianService.Reclaim", sigId);
-        const res = (data && data.reclaim_result) || {};
-        const saved = res.reclaimed_footprint_mb || 0;
-        const cnt = (res.terminated_pids || []).length;
-        feedbackToast = cnt > 0
-          ? `已安全释放 ${saved.toFixed(1)} MB (${cnt} 进程)`
-          : "已完成安全回收检查";
-        renderReport(data);
-        setTimeout(() => {
-          feedbackToast = "";
-          if (latestReport) renderReport(latestReport);
-        }, 4500);
-      }
-    } catch (e) {
-      console.error(e);
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = "一键释放";
-      }
-    }
-  }
-
-  async function reclaimPIDs(pidsCsv, btnEl) {
-    if (btnEl) {
-      btnEl.disabled = true;
-      btnEl.textContent = "回收中...";
-    }
-    try {
-      if (window.mygo) {
-        const data = await window.mygo.call("GuardianService.ReclaimPIDs", pidsCsv);
-        const res = (data && data.reclaim_result) || {};
-        const saved = res.reclaimed_footprint_mb || 0;
-        const cnt = (res.terminated_pids || []).length;
-        feedbackToast = cnt > 0
-          ? `已回收 ${cnt} 个进程，释放 ${saved.toFixed(1)} MB`
-          : "进程已安全停止";
-        renderReport(data);
-      }
-    } catch (e) {
-      console.error(e);
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = "重试";
-      }
-    }
-  }
-
-  async function toggleMCP(toolName, mcpName, enable, killPidsCsv, btnEl) {
-    if (btnEl) {
-      btnEl.disabled = true;
-      btnEl.textContent = enable ? "启用中..." : "休眠中...";
-    }
-    try {
-      if (window.mygo) {
-        const data = await window.mygo.call("GuardianService.ToggleMCP", toolName, mcpName, enable, killPidsCsv || "");
-        feedbackToast = enable
-          ? `已启用 ${mcpName}`
-          : `已休眠 ${mcpName} 并清理相关后台进程`;
-        renderReport(data);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  }
-
   function quitApp() {
     if (window.mygo) {
       window.mygo.call("GuardianService.Quit");
@@ -2199,5 +1075,6 @@
     triggerRefresh();
   });
 </script>
+<script src="dashboard.js"></script>
 </body>
 </html>
