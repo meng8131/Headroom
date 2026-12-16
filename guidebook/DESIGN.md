@@ -5,6 +5,12 @@
 
 ---
 
+## 应用图标 · V0.2.1
+
+[丝带 H](../app/brand/AppIcon.icon/icon.json) 在两种外观中共用字形、弧度和比例。默认暖白底翡翠绿，深色墨绿底薄荷绿。Finder 及安装卷中的应用图标跟随 macOS 的图标外观设置。应用内主题仅控制面板。菜单栏保留动态圆环。
+
+发布使用 [MyGo 配置](../app/mygo.json) 中的编译资源和兼容 PNG。修改源图后用 Xcode 26 或更新版本重新编译，在发布前分别检查 Default 和 Dark 导出图，并针对只读挂载的应用运行 [图标校验](../app/tests/verify_icon.py)。
+
 ## 1. 设计理念：原生 `NSPopover` 通透呼吸感 × 复利激励反馈
 
 Headroom 遵循 Apple macOS HIG 的三大原则（**层次 Hierarchy、融合 Harmony、克制 Deference**）：

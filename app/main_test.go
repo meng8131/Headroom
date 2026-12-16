@@ -37,8 +37,8 @@ func TestEmbeddedFrontendAndEngine(t *testing.T) {
 
 func TestAppVersionAndTrayTitle(t *testing.T) {
 	ver := resolveAppVersion()
-	if ver != "v0.2.0" {
-		t.Fatalf("unexpected app version %q, want v0.2.0", ver)
+	if ver != "v0.2.1" {
+		t.Fatalf("unexpected app version %q, want v0.2.1", ver)
 	}
 
 	title := formatTrayTitle(32.04)

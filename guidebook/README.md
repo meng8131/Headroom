@@ -1,6 +1,6 @@
 # Headroom 规范中心索引（Guidebook）
 
-当前版本基线：**V0.2.0** · 仓库架构：代码仓一体底座（`engine/` + `app/` + `guidebook/`）
+当前版本基线：**V0.2.1** · 仓库架构：代码仓一体底座（`engine/` + `app/` + `guidebook/`）
 
 本目录是 Headroom 唯一现行活文档中心。所有获批准的产品、设计与技术变更直接**原位更新**对应文档，历史版本演进唯一记录于 [CHANGELOG.md](CHANGELOG.md)。
 

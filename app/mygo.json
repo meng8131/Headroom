@@ -2,12 +2,14 @@
   "name": "Headroom",
   "slug": "headroom",
   "identifier": "io.github.meng8131.headroom",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "out": "../dist/mygo",
   "resources": [
     "../engine"
   ],
+  "icon": "brand/Headroom.png",
   "macos": {
+    "icon": "brand/Assets.car",
     "infoPlist": {
       "LSUIElement": true
     }
