@@ -1,0 +1,31 @@
+name: Headroom icon
+on:
+  push:
+    branches: [codex/headroom-icon]
+permissions:
+  contents: read
+jobs:
+  icon:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          mkdir out
+          icon=app/brand/AppIcon.icon
+          xcodebuild -version
+          xcrun actool "$icon" --compile out --platform macosx --target-device mac --minimum-deployment-target 12.0 --app-icon AppIcon --output-partial-info-plist out/partial.plist
+          test -s out/Assets.car
+          tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+          for mode in default dark; do
+            "$tool" "$icon" --export-image --output-file "out/$mode.png" --platform macOS --rendition "$mode"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: headroom-icon
+          path: out/
+          retention-days: 2
