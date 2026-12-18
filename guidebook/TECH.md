@@ -13,7 +13,7 @@ headroom/                            ← 仓库根 & 日常启动目录
 ├── guidebook/                       【唯一现行活文档中心（原位更新）】
 │   ├── README.md                    标准文档矩阵与任务短阅读路径
 │   ├── PRD.md                       功能范围、四项闭合内存对账口径、10条签名与五重安全红线
-│   ├── DESIGN.md                    Apple HIG NSPopover 透明毛玻璃配方、#03 热带青柠色标与交互契约
+│   ├── DESIGN.md                    六套面板主题与交互契约
 │   ├── TECH.md                      技术架构与契约文档（本文）
 │   └── CHANGELOG.md                 版本发布范围与构建产物记录
 ├── engine/                          【唯一权威核心引擎（随包嵌入 Contents/Resources/engine/）】
@@ -25,7 +25,7 @@ headroom/                            ← 仓库根 & 日常启动目录
 │   ├── go.mod                       Go 模块定义（module headroom，依赖 github.com/egoist/mygo）
 │   ├── main.go                      Go 后端绑定服务 + AppKit NewTray 动态圆环图标 + NewFlyout NSPopover
 │   ├── main_test.go                 前端资源内嵌与构建校验单测
-│   └── web/index.html               Apple HIG NSPopover 透明毛玻璃 + #03 热带青柠自适应界面
+│   └── web/                         设置、首页、主题样式与趋势图
 └── work/                            【本地隔离区，.gitignore 忽略】调色工作台、测试账本与临时产物
 ```
 
@@ -53,7 +53,7 @@ headroom/                            ← 仓库根 & 日常启动目录
 | 维度 | 实现方案与技术指标 |
 | --- | --- |
 | **窗口与状态栏机制** | `mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)` (`LSUIElement: true`) + `mygo.NewTray`（`trayGaugeIcon` 动态绘制 32×32 Retina 抗锯齿圆环进度图标）+ `mygo.NewFlyout({ Tray, Popover: true, Placement: PlacementBottom, Width: 416, Height: 596 })`（直接调用 AppKit 原生 `NSPopover`）。 |
-| **Go ↔ WebView 强类型 IPC** | `mygo.Bind(&GuardianService{})` 暴露 `Scan()`、`Reclaim(sigID)`、`ReclaimPIDs(pidsCSV)`、`ToggleMCP(tool, mcp, enable, killPIDs)`、`GetSettings()`、`UpdateSettings(appearance, accentColor)`、`ResetSettings()`、`Quit()`；应用图标通过 `mygo.Shell.FileIcon(bundlePath, 64)` 提取并转为 Base64 内联返回。 |
-| **主题与偏好持久化** | 外观模式（`system / light / dark`）与强调色（`#RRGGBB`）以原子重命名方式持久化于 `~/.mac-memory-guardian/settings.json`；启动时预加载并调用 `mygo.Theme.SetSource(...)` 同步原生 `NSPopover` 毛玻璃材质，监听 `mygo.Theme.OnUpdated` 实时推送系统深浅色切换事件。 |
+| **Go ↔ WebView** | `GuardianService` 暴露 `Scan()`、`StopReviewed(token, csv)`、`GetSettings()`、`UpdateSettings(appearance, accentColor, theme)`、`ResetSettings()` 和 `Quit()`。主题不改变采样或授权契约。 |
+| **设置持久化** | `~/.mac-memory-guardian/settings.json` 保存 `theme`、`appearance`、`accent_color`。主题白名单为 instrument、glass、flat、analog、soft、editorial。缺失或无效回退 instrument，其余字段独立规范化。原子重命名成功后才更新 Go 内存状态。系统外观通过 MyGo 同步。 |
+| **采样趋势** | [trend.js](../app/web/trend.js) 仅消费面板收到的成功样本，使用时间戳和已测 MB 换算 GB，保留近 600 秒最多 600 个样本。无新增后台采样，不持久化，不进入决策或清理账本。 |
 | **便携式自包含打包** | `app/mygo.json` 配置 `"resources": ["../engine"]`，`mygo build` 自动将 `engine/` 拷入 `Headroom.app/Contents/Resources/engine/`，`resolveEngineScript()` 基于 `os.Executable()` 相对路径动态定位。 |
-| **产物包体积与内存占用** | `.app` 体积 **`9.6 MB`** · `.dmg` 体积 **`2.83 MB`** · 运行时自身 Footprint 仅 **`~42 MB`**。 |

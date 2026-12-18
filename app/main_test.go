@@ -37,8 +37,8 @@ func TestEmbeddedFrontendAndEngine(t *testing.T) {
 
 func TestAppVersionAndTrayTitle(t *testing.T) {
 	ver := resolveAppVersion()
-	if ver != "v0.2.1" {
-		t.Fatalf("unexpected app version %q, want v0.2.1", ver)
+	if ver != "v0.3.0" {
+		t.Fatalf("unexpected app version %q, want v0.3.0", ver)
 	}
 
 	title := formatTrayTitle(32.04)
@@ -59,22 +59,22 @@ func TestNormalizeSettings(t *testing.T) {
 		{
 			name: "empty defaults",
 			in:   userSettings{},
-			want: userSettings{Appearance: "system", AccentColor: "#10B981"},
+			want: userSettings{Theme: "instrument", Appearance: "system", AccentColor: "#10B981"},
 		},
 		{
 			name: "valid dark and lowercase hex without hash",
 			in:   userSettings{Appearance: " DARK ", AccentColor: "5e5ce6"},
-			want: userSettings{Appearance: "dark", AccentColor: "#5E5CE6"},
+			want: userSettings{Theme: "instrument", Appearance: "dark", AccentColor: "#5E5CE6"},
 		},
 		{
 			name: "valid light and hash hex",
 			in:   userSettings{Appearance: "light", AccentColor: "#ec4899"},
-			want: userSettings{Appearance: "light", AccentColor: "#EC4899"},
+			want: userSettings{Theme: "instrument", Appearance: "light", AccentColor: "#EC4899"},
 		},
 		{
 			name: "invalid values fallback safely",
 			in:   userSettings{Appearance: "neon", AccentColor: "#GGGGGG"},
-			want: userSettings{Appearance: "system", AccentColor: "#10B981"},
+			want: userSettings{Theme: "instrument", Appearance: "system", AccentColor: "#10B981"},
 		},
 	}
 
@@ -98,12 +98,12 @@ func TestSettingsPersistenceRoundTrip(t *testing.T) {
 	}
 
 	// Save and reload
-	input := userSettings{Appearance: "dark", AccentColor: "#3b82f6"}
+	input := userSettings{Theme: "glass", Appearance: "dark", AccentColor: "#3b82f6"}
 	if err := saveSettingsToPath(cfgPath, input); err != nil {
 		t.Fatalf("saveSettingsToPath failed: %v", err)
 	}
 	loaded := loadSettingsFromPath(cfgPath)
-	want := userSettings{Appearance: "dark", AccentColor: "#3B82F6"}
+	want := userSettings{Theme: "glass", Appearance: "dark", AccentColor: "#3B82F6"}
 	if loaded != want {
 		t.Fatalf("loaded %+v, want %+v", loaded, want)
 	}
@@ -196,4 +196,25 @@ func TestReadOnlyScanIntegration(t *testing.T) {
 		t.Fatal("invalid scan or unprotected PID 1")
 	}
 	t.Logf("%d apps, %d findings", len(r.Applications.Top), len(r.Findings))
+}
+
+func TestVisualThemes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	for _, theme := range []string{"instrument", "glass", "flat", "analog", "soft", "editorial"} {
+		cfg := userSettings{Theme: theme, Appearance: "light", AccentColor: "#AABBCC"}
+		if err := saveSettingsToPath(path, cfg); err != nil {
+			t.Fatal(err)
+		}
+		if got := loadSettingsFromPath(path); got != cfg {
+			t.Fatalf("lost settings: %+v", got)
+		}
+	}
+	for _, raw := range []string{`{"appearance":"dark","accent_color":"#abcdef"}`, `{"theme":"invalid","appearance":"dark","accent_color":"#abcdef"}`} {
+		if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if got := loadSettingsFromPath(path); got.Theme != "instrument" || got.Appearance != "dark" || got.AccentColor != "#ABCDEF" {
+			t.Fatal(got)
+		}
+	}
 }

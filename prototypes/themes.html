@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="instrument" data-effective-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Headroom V0.3.0 · 主题与建议</title>
+<link rel="stylesheet" href="../app/web/tokens.css">
+<link rel="stylesheet" href="../app/web/dashboard.css">
+<link rel="stylesheet" href="../app/web/themes.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e9edf3;color:#2a3543;display:grid;justify-content:center;align-content:center;min-height:100vh;gap:14px;font:13px var(--font-ui)}
+.popover-shell{width:416px;height:596px;display:flex;border-radius:18px;overflow:hidden;box-shadow:0 12px 32px #12244540;color:var(--text-primary);padding:16px}
+.view-pane{display:flex;flex-direction:column;flex:1;min-width:0;gap:12px}
+:root{--text-primary:#152233;--text-secondary:#415162;--well-bg:#ffffff80;--well-border:#2222;--divider:#1112;--btn-bg:#1231;--btn-hover:#2342;--row-hover:#2341;--c-app:#10b981;--c-bar-wired:#f97316;--c-bar-cache:#3b82f6;--c-bar-pool:#06b6d4;--c-app-grad:#10b981;--tint-green-fg:#075;--tint-orange-bg:#f9b52e26;--settings-card-bg:#ffffff80}
+html[data-effective-theme=dark]{--text-primary:#fff;--text-secondary:#d4dfe9;--well-bg:#0002;--well-border:#fff2;--divider:#fff2;--btn-bg:#fff2;--btn-hover:#fff3;--row-hover:#fff1;--tint-green-fg:#9fdfc5;--settings-card-bg:#0002}
+aside{display:flex;align-items:center;justify-content:space-between}
+select,button{font:inherit;padding:6px 9px;border-radius:8px;border:none}
+#settings-view .back-btn{background:var(--btn-bg);color:inherit}
+@media(max-width:430px){body{zoom:.85}}
+</style>
+<aside><b>Headroom · 0.3.0</b><select id="appearance" aria-label="外观"><option value="dark">深色</option><option value="light">浅色</option></select>
+<select id="scenario" aria-label="建议场景"><option value="3">三条建议</option><option value="0">暂无建议</option></select></aside>
+<div class="popover-shell">
+  <main class="view-pane" id="dashboard-view"></main>
+  <div class="view-pane" id="settings-view" style="display: none;">
+    <div class="line"><button class="back-btn" onclick="closeSettingsView()">返回</button><h2>界面主题</h2><button onclick="pick('instrument')">恢复默认</button></div>
+    <div id="themes"></div>
+    <p>选择主题后返回首页。六套主题共用同一组建议和统计。</p>
+  </div>
+</div>
+<aside>模拟数据 · 仅供预览，无法停止进程<button onclick="openSettingsView()">切换主题</button></aside>
+<script>
+let currentMainView='dashboard',lastSampleTime=''
+const prefs=document.querySelector('#settings-view')
+function openSettingsView(){
+  if(!canOpenSettings())return
+  currentMainView='settings'
+  panel.style.display='none'
+  prefs.style.display='flex'
+}
+function closeSettingsView(){
+  currentMainView='dashboard'
+  panel.style.display='flex'
+  prefs.style.display='none'
+}
+function pick(id){
+  document.documentElement.dataset.theme=id
+  document.querySelectorAll('#themes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===id))
+  closeSettingsView()
+}
+const names={instrument:'精密监控',glass:'液态玻璃',flat:'瑞士扁平',analog:'模拟仪表',soft:'新拟物',editorial:'编辑式排版'}
+for(const [id,name] of Object.entries(names)){
+  const b=document.createElement('button')
+  b.dataset.theme=id
+  b.innerHTML='<i></i>'+name
+  b.onclick=()=>pick(id)
+  document.querySelector('#themes').append(b)
+}
+const demoApps=['Google Chrome','Visual Studio Code','Slack','终端','Codex','Cursor','Safari','Mail','Notes','Preview'].map((name,i)=>({
+  name,root_pids:[42+i],footprint_mb:[5.84,3.72,2.18,1.05,.95,.85,.7,.6,.5,.3][i]*1024
+}))
+const demoFindings=[
+  [1,'同目录多端口服务','Web Studio',43,[520,410,360]],
+  [3,'同名 MCP 多实例','Codex',46,[330,290]],
+  [4,'疑似自动化测试残留','Browser Preview',42,[310]]
+].map(([id,title,directory,host_pid,sizes])=>({
+  signature_id:'SIG-00'+id,title,question_for_user:'这些实例是否还在使用？',advice:'模拟实例，仅供查看。',
+  units:sizes.map((footprint_mb,i)=>({directory,host_pid,footprint_mb,pid:6000+id*10+i,blocked:true,ports:id===1?['localhost:'+(8088+i)]:[]}))
+}))
+window.mygo={call:async name=>{
+  if(name!=='GuardianService.Scan') throw Error('仅供预览')
+  return {sampled_at:'09:41:08',valid_until:Date.now()+86400000,libproc_sampled_count:500,
+    system_memory:{total_ram_gb:32,breakdown:{used_gb:25.2,wired_compressed_gb:5.2,cache_gb:6.8}},
+    application_usage:{measured_total_mb:18.4*1024,top:demoApps,ai:demoApps.slice(4,6)},
+    lifetime_stats:{recent_events:[]},findings:demoFindings.slice(0,Number(document.querySelector('#scenario').value))}
+}}
+</script>
+<script src="../app/web/trend.js"></script>
+<script src="../app/web/dashboard.js"></script>
+<script>
+document.querySelector('#appearance').onchange=e=>document.documentElement.dataset.effectiveTheme=e.target.value
+document.querySelector('#scenario').onchange=()=>{closeSettingsView();triggerRefresh()}
+pick('instrument')
+const series=[15,15.1,15.6,15.4,16,16.1,15.8,16.1,16.7,16.4,17.8,18.1,17.8,17.5,17.2,16.8,16.9,17.4,17.3,17.9,18.7,18.5,19.4,19.6,19.2,20.5,21.6,21.2,21,20.2,20.6,19.3,19.2,19.6,19,18.8,17.9,17.8,18.3,18.1,18.5,18.6,18.4]
+series.forEach((v,i)=>memoryTrend.record({libproc_sampled_count:1,application_usage:{measured_total_mb:v*1024}},Date.now()-(series.length-i)*13900))
+triggerRefresh()
+</script>
+</html>

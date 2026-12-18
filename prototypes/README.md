@@ -8,6 +8,7 @@
 
 | 母版文件 | 对应线上视图 | 设计与业务依据 |
 | --- | --- | --- |
+| [V0.3.0 主题与建议](themes.html) | 精密监控默认。通过齿轮体验六主题，外部控制切换深浅色和有无建议。模拟数据仅供查看，复用同一仓库的 app/web 资源，请保留相对目录。 | [设计规范](../guidebook/DESIGN.md) |
 | [V0.2.0 四档占用仪表盘](pressure-four-wireframe.html) | 已确认并接入开发版。以进程实占占物理内存的比例分档，支持四档、未知与深浅色切换 | [Feature Pool](../guidebook/FEATURE_POOL.md) |
 | [V0.2.0 内存分类](memory-breakdown-wireframe.html) | 第十版已确认并接入开发版。恢复四色分段条和两列图例，保留进程实占下的两个入口 | [Feature Pool](../guidebook/FEATURE_POOL.md) |
 | [V0.2.0 资源判断与复测](decision-wireframe.html) | 第九版及按钮旁确认条已确认。状态与建议直达列表或实例，AI 宿主可展开，模拟执行和复测 | [Feature Pool](../guidebook/FEATURE_POOL.md) |

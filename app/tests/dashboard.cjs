@@ -28,7 +28,13 @@ async function run() {
            units:[{...unit(8301,null,320),blocked:true,directory:'<img src=x onerror=alert(1)>'}]}]}
       window.calls = []
       window.mygo = {call:async(name,...args)=>{
-        if (name==='GuardianService.GetSettings') return {appearance:'light'}
+        if (name==='GuardianService.GetSettings') return JSON.parse(localStorage.getItem('mockPrefs')) || {appearance:'light'}
+        if (name==='GuardianService.UpdateSettings') {
+          const [appearance,accent_color,theme] = args
+          const prefs={appearance,accent_color,theme,effective_dark:appearance==='dark'}
+          localStorage.setItem('mockPrefs',JSON.stringify(prefs))
+          return prefs
+        }
         if (name==='GuardianService.StopReviewed') {
           calls.push(args)
           return {...fixture,valid_until:Date.now()+90000,reclaim_result:{status:window.outcome||'partial',
@@ -48,11 +54,47 @@ async function run() {
     }
     await q('.rec').first().waitFor()
     assert.equal(await q('.rec img').count(),0)
+    assert.match(await q('.trend').innerText(),/等待更多采样/)
     await page.evaluate(()=>{fixture.findings[2].units[0].directory='Project Beta';return triggerRefresh()})
+    assert.equal(await q('html').getAttribute('data-theme'),'instrument')
+    const content = await q('.items').innerText()
+    const themes=['instrument','glass','flat','analog','soft','editorial']
+    for(const appearance of ['light','dark']) {
+      for(const theme of themes) {
+        await click('settings')
+        await q('#app-mode-'+appearance).click()
+        await q('#themes [data-theme="'+theme+'"]').click()
+        await page.evaluate(()=>saving)
+        assert.equal(await q('#themes [aria-pressed=true]').getAttribute('data-theme'),theme)
+        await q('#settings-view .back-btn').click()
+        assert.equal(await q('html').getAttribute('data-theme'),theme)
+        assert.equal(await q('html').getAttribute('data-effective-theme'),appearance)
+        assert.equal(await q('.items').innerText(),content)
+        assert(await q('.items').evaluate(el=>el.scrollHeight<=el.clientHeight),theme+' clips suggestions')
+        assert(await q('.overview').evaluate(el=>el.scrollWidth<=el.clientWidth),theme+' overflows')
+        await click('records')
+        await click('home')
+        await row(0)
+        assert.equal(await q('.choice').count(),2)
+        await click('back')
+      }
+    }
+    await page.reload()
+    await q('.rec').first().waitFor()
+    assert.equal(await q('html').getAttribute('data-theme'),'editorial')
+    await click('settings')
+    await q('#reset-theme-btn').click()
+    await page.evaluate(()=>saving)
+    assert.equal(await q('html').getAttribute('data-theme'),'instrument')
+    await q('#settings-view .back-btn').click()
+    await page.evaluate(()=>{fixture.findings[2].units[0].directory='Project Beta';return triggerRefresh()})
+    assert.match(await q('.trend').innerText(),/峰值 32.4 GB/)
+    assert(!await page.evaluate(()=>memoryTrend.chart(Date.now()+601000).includes('polyline')))
+    assert.deepEqual(await calls(),[])
     await capture('home')
     const gauge = q('.usage-gauge')
-    assert.equal((await gauge.textContent()).trim(),'50.6% · 正常')
-    assert.equal(await gauge.locator('svg > path').count(),4)
+    assert.equal((await gauge.locator('.gauge-caption').textContent()).trim(),'50.6% · 正常')
+    assert.equal(await gauge.locator('.bands > path').count(),4)
     assert.equal(await q('.reading small').innerText(),'/ 64 GB')
     assert.doesNotMatch(await q('.overview').innerText(),/已用/)
     assert.deepEqual(await q('.group button').evaluateAll(buttons=>buttons.map(b=>{
@@ -134,7 +176,7 @@ async function run() {
     await click('home')
     await page.evaluate(()=>{window.fail=true;return triggerRefresh()})
     assert(await q('.rec').first().isDisabled())
-    assert.equal((await gauge.textContent()).trim(),'上次采样')
+    assert.equal((await gauge.locator('.gauge-caption').textContent()).trim(),'上次采样')
     assert.equal(await gauge.locator('.needle').count(),0)
     await page.evaluate(()=>{window.fail=false;fixture.findings=[];fixture.application_usage.measured_total_mb=0;return triggerRefresh()})
     assert.match(await q('.items').innerText(),/暂无建议/)
@@ -166,7 +208,7 @@ async function run() {
         fixture.application_usage.measured_total_mb=gb===null?null:gb*1024
         return triggerRefresh()
       },gb)
-      assert.equal((await gauge.textContent()).trim(),expected)
+      assert.equal((await gauge.locator('.gauge-caption').textContent()).trim(),expected)
       assert.equal(await gauge.locator('.needle').count(),index<0?0:1)
       if(gb===30.01){
         assert.equal(await gauge.locator('.needle').evaluate(el=>el.getAnimations().length),1)
@@ -181,7 +223,7 @@ async function run() {
         fixture.application_usage.measured_total_mb=1024
         return triggerRefresh()
       },ram)
-      assert.equal((await gauge.textContent()).trim(),'占用未知')
+      assert.equal((await gauge.locator('.gauge-caption').textContent()).trim(),'占用未知')
       assert.equal(await gauge.locator('.needle').count(),0)
     }
     assert.deepEqual(errors,[])

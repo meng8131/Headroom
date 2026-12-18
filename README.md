@@ -10,13 +10,13 @@
 **Keep your Mac ready for what matters most.**<br>
 **为 AI 编程时代打造的 macOS 原生菜单栏内存全景对账与冗余治理工具**
 
-[English](#english) · [简体中文](#简体中文) · [Download V0.2.1 DMG](https://github.com/meng8131/Headroom/releases/download/V0.2.1/headroom-0.2.1-arm64.dmg) · [Releases](https://github.com/meng8131/Headroom/releases)
+[English](#english) · [简体中文](#简体中文) · [Download V0.3.0 DMG](https://github.com/meng8131/Headroom/releases/download/V0.3.0/headroom-0.3.0-arm64.dmg) · [Releases](https://github.com/meng8131/Headroom/releases)
 
 </div>
 
 [Feature Pool](guidebook/FEATURE_POOL.md)
 
-> [V0.2.1](guidebook/CHANGELOG.md) · Apple Silicon · Ad hoc signed, not notarized. CLI signature matches require confirmation.
+> [V0.3.0](guidebook/CHANGELOG.md) · Apple Silicon · Ad hoc signed, not notarized. CLI signature matches require confirmation.
 > Apple Silicon 安装包采用本地临时签名，未经 Apple 公证。CLI 按规则命中仅返回待确认状态，MCP 配置管理保留在 CLI。
 
 
@@ -40,9 +40,13 @@ In the AI-native development era, running multiple AI coding agents and IDEs sid
 
 ### Key Features
 
+Open **Settings → Interface Theme** to choose Precision Monitor (default), Liquid Glass, Swiss Flat, Analog Meter, Soft UI or Editorial. The same recommendations, instance review and cleanup history are available in every theme. Existing appearance and accent preferences carry over.
+
+The ten-minute chart uses successful samples from this panel session. Refresh to collect another sample. No background polling is added. [Preview with sample data](prototypes/themes.html) by opening the file in a local checkout.
+
 | Module | What It Does |
 | --- | --- |
-| Process memory | The four-band gauge compares measured process footprints with physical RAM. System pressure is tracked separately. |
+| Process memory | The four usage levels compare measured process footprints with physical RAM. System pressure is tracked separately. |
 | Top 10 apps and AI | Open either list from the dashboard. Their shares use measured process memory and can overlap. |
 | Recommendations | Review individual instances and confirm the scope before stopping. The history distinguishes process size from measured net change. |
 | Menu bar | See memory in GB and customize appearance and accent colors. |
@@ -54,7 +58,7 @@ On supported Macs, the app icon follows the system icon style. The in-app appear
 ### Quick Start
 
 #### Option 1: Download Prebuilt macOS App (Recommended)
-1. Download [**`headroom-0.2.1-arm64.dmg`**](https://github.com/meng8131/Headroom/releases/download/V0.2.1/headroom-0.2.1-arm64.dmg) from [Releases](https://github.com/meng8131/Headroom/releases/tag/V0.2.1).
+1. Download [**`headroom-0.3.0-arm64.dmg`**](https://github.com/meng8131/Headroom/releases/download/V0.3.0/headroom-0.3.0-arm64.dmg) from [Releases](https://github.com/meng8131/Headroom/releases/tag/V0.3.0).
 2. Open the DMG and drag **`Headroom.app`** into `/Applications`.
 
 #### Option 2: Run CLI Inspector or Build from Source
@@ -92,9 +96,13 @@ go run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -skip-build-command .
 
 ### 核心能力一览
 
+打开 **偏好设置 → 界面主题**，可选精密监控（默认）、液态玻璃、瑞士扁平、模拟仪表、新拟物和编辑式排版。切换主题保留建议列表、实例确认和清理记录。升级沿用已有外观与强调色。
+
+近 10 分钟趋势使用本次面板会话的有效采样。至少两次采样后显示曲线，可点击重新采样。没有新增后台轮询。下载源码后可在浏览器打开[主题交互原型](prototypes/themes.html)体验模拟数据。
+
 | 核心模块 | 功能说明 |
 | --- | --- |
-| 进程实占 | 四档仪表盘按已测进程实占与物理内存的比例分档。系统内存压力独立采集。 |
+| 进程实占 | 按已测进程实占与物理内存的比例分档。系统内存压力独立采集。 |
 | Top 10 应用与 AI 专项 | 首页直达，两者均以已测进程实占为分母，范围可能重叠。 |
 | 建议与记录 | 查看每个实例，在按钮旁确认停止范围。记录区分进程原占用与复测净变化。 |
 | 菜单栏 | 以 GB 显示实占，支持外观和强调色设置。 |
@@ -104,7 +112,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -skip-build-command .
 ### 快速开始
 
 #### 方式 1：直接下载安装包（推荐）
-1. 在 [Releases 页面](https://github.com/meng8131/Headroom/releases/tag/V0.2.1) 下载 [**`headroom-0.2.1-arm64.dmg`**](https://github.com/meng8131/Headroom/releases/download/V0.2.1/headroom-0.2.1-arm64.dmg)。
+1. 在 [Releases 页面](https://github.com/meng8131/Headroom/releases/tag/V0.3.0) 下载 [**`headroom-0.3.0-arm64.dmg`**](https://github.com/meng8131/Headroom/releases/download/V0.3.0/headroom-0.3.0-arm64.dmg)。
 2. 双击挂载 DMG，将 **`Headroom.app`** 拖入 `/Applications` 即可使用（内置完整检测引擎，零外部目录依赖）。
 
 #### 方式 2：命令行直接运行或源码编译

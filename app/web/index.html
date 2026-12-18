@@ -588,6 +588,7 @@
   }
 </style>
 <link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="themes.css">
 </head>
 <body>
   <div class="popover-shell">
@@ -604,6 +605,8 @@
       </header>
 
       <div class="settings-scroll">
+        <div class="settings-section-lbl">界面主题</div>
+        <div id="themes" role="group" aria-label="界面主题"></div>
         <div class="settings-section-lbl">个性化与主题</div>
         <section class="pref-card">
           <div class="pref-row">
@@ -682,7 +685,7 @@
     <footer class="cc-footer">
       <span id="footer-meta">上次采样 --:--:--</span>
       <div class="footer-right">
-        <span class="footer-version" id="app-version">v0.2.0</span>
+        <span class="footer-version" id="app-version">v0.3.0</span>
         <button class="text-link-btn" onclick="quitApp()">退出</button>
       </div>
     </footer>
@@ -708,7 +711,18 @@
     { id: "graphite", hex: "#71717A", gradEnd: "#A1A1AA", name: "钛金石墨灰" }
   ];
 
+  const themes = {instrument:"精密监控",glass:"液态玻璃",flat:"瑞士扁平",analog:"模拟仪表",soft:"新拟物",editorial:"编辑式排版"};
+  const themeId = key => Object.hasOwn(themes,key) ? key : "instrument";
+  const themeOptions = document.getElementById("themes");
+  for (const [id,name] of Object.entries(themes)) {
+    const option = document.createElement("button");
+    option.dataset.theme = id;
+    option.innerHTML = '<i aria-hidden="true"></i>'+name;
+    option.onclick = () => persistThemeSettings(themePrefs.appearance, themePrefs.accentColor, id);
+    themeOptions.append(option);
+  }
   let themePrefs = {
+    theme:"instrument",
     appearance: "system",
     effectiveDark: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches,
     accentColor: "#10B981"
@@ -774,6 +788,8 @@
         : !!themePrefs.effectiveDark;
 
     const root = document.documentElement;
+    root.dataset.theme = themePrefs.theme;
+    for (const el of themeOptions.children) el.setAttribute("aria-pressed", el.dataset.theme === themePrefs.theme);
     root.setAttribute("data-effective-theme", isDark ? "dark" : "light");
 
     const hex = (themePrefs.accentColor || "#10B981").toUpperCase();
@@ -871,7 +887,7 @@
     }
     const resetBtn = document.getElementById("reset-theme-btn");
     if (resetBtn) {
-      resetBtn.disabled = themePrefs.appearance === "system" && hex === "#10B981";
+      resetBtn.disabled = themePrefs.theme === "instrument" && themePrefs.appearance === "system" && hex === "#10B981";
     }
   }
 
@@ -879,7 +895,7 @@
     const footerEl = document.getElementById("footer-meta");
     if (!footerEl) return;
     if (currentMainView === "settings") {
-      footerEl.textContent = "主题偏好已自动保存";
+      footerEl.textContent = saveStatus;
     } else if (lastSampleTime) {
       footerEl.textContent = `上次采样 ${lastSampleTime}`;
     } else {
@@ -904,33 +920,28 @@
   }
   window.closeSettingsView = closeSettingsView;
 
-  async function persistThemeSettings(appearance, accentColor) {
-    const cleanAppearance = appearance || themePrefs.appearance || "system";
-    const cleanAccent = (accentColor || themePrefs.accentColor || "#10B981").toUpperCase();
-    themePrefs.appearance = cleanAppearance;
-    themePrefs.accentColor = cleanAccent;
+  let saving = Promise.resolve();
+  let saveStatus = "主题偏好已自动保存";
+  function persistThemeSettings(appearance, accentColor, theme = themePrefs.theme) {
+    const next = {appearance, accent_color:accentColor.toUpperCase(), theme:themeId(theme)};
+    Object.assign(themePrefs, {appearance,accentColor:next.accent_color,theme:next.theme});
     applyThemeToDOM();
-
-    if (window.mygo) {
-      try {
-        const st = await window.mygo.call("GuardianService.UpdateSettings", cleanAppearance, cleanAccent);
-        if (st) {
-          themePrefs.appearance = st.appearance || cleanAppearance;
-          themePrefs.effectiveDark = !!st.effective_dark;
-          themePrefs.accentColor = (st.accent_color || cleanAccent).toUpperCase();
-          applyThemeToDOM();
-        }
-      } catch (e) {
-        console.error(e);
+    saveStatus = "正在保存…";
+    syncFooterMeta();
+    const task = saving.then(async () => {
+      if (window.mygo) {
+        const st = await window.mygo.call("GuardianService.UpdateSettings", appearance, next.accent_color, next.theme);
+        if (!st) throw Error("未返回设置");
+        if (saving === task) window.onNativeThemeUpdated(st);
+      } else {
+        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(next));
       }
-    } else {
-      try {
-        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify({
-          appearance: cleanAppearance,
-          accent_color: cleanAccent
-        }));
-      } catch (e) {}
-    }
+      if (saving === task) saveStatus = "主题偏好已自动保存";
+    }).catch(() => {
+      if (saving === task) saveStatus = "保存失败，当前仅预览，请重试";
+    }).finally(syncFooterMeta);
+    saving = task;
+    return task;
   }
 
   function selectAppearance(mode) {
@@ -991,31 +1002,16 @@
     }
   }
 
-  async function resetThemeSettings() {
+  function resetThemeSettings() {
     customPickerOpen = false;
     customHue = 160;
-    if (window.mygo) {
-      try {
-        const st = await window.mygo.call("GuardianService.ResetSettings");
-        if (st) {
-          themePrefs.appearance = st.appearance || "system";
-          themePrefs.effectiveDark = !!st.effective_dark;
-          themePrefs.accentColor = (st.accent_color || "#10B981").toUpperCase();
-          applyThemeToDOM();
-          return;
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    if (window.matchMedia) {
-      themePrefs.effectiveDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    }
-    persistThemeSettings("system", "#10B981");
+    themePrefs.effectiveDark = matchMedia("(prefers-color-scheme: dark)").matches;
+    return persistThemeSettings("system", "#10B981", "instrument");
   }
 
   window.onNativeThemeUpdated = function(st) {
     if (!st) return;
+    if (st.theme) themePrefs.theme = themeId(st.theme);
     themePrefs.appearance = st.appearance || themePrefs.appearance;
     themePrefs.effectiveDark = !!st.effective_dark;
     if (st.accent_color) {
@@ -1029,6 +1025,7 @@
       try {
         const st = await window.mygo.call("GuardianService.GetSettings");
         if (st) {
+          themePrefs.theme = themeId(st.theme);
           themePrefs.appearance = st.appearance || "system";
           themePrefs.effectiveDark = !!st.effective_dark;
           themePrefs.accentColor = (st.accent_color || "#10B981").toUpperCase();
@@ -1041,6 +1038,7 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_FALLBACK_KEY) || "null");
         if (saved) {
+          themePrefs.theme = themeId(saved.theme);
           if (["system", "light", "dark"].includes(saved.appearance)) {
             themePrefs.appearance = saved.appearance;
           }
@@ -1075,6 +1073,7 @@
     triggerRefresh();
   });
 </script>
+<script src="trend.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>

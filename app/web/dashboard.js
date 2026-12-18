@@ -85,13 +85,14 @@ function usageGauge(measured, ram) {
   const angle = i => (i - 1.5) * 45
   const hint = stale ? '请重新采样' : known ? '已测进程实占 ÷ 物理内存，独立于系统内存压力' : '无法计算进程实占比例'
   return `<div class="usage-gauge" data-level="${level}" role="img" aria-label="进程实占比例，${caption}" title="${hint}">
-    <svg viewBox="0 0 76 36" width="76" height="36" aria-hidden="true">
+    ${known?alternateGauges(measured/ram):''}
+    <svg class="bands" viewBox="0 0 76 36" width="76" height="36" aria-hidden="true">
       ${[0,1,2,3].map(i=>`<path transform="rotate(${angle(i)} 38 32)" fill="none"
         stroke="${i===level?'var(--arc)':'var(--gauge-track)'}" stroke-width="5" stroke-linecap="round"
         d="M30.49 3.99 A29 29 0 0 1 45.51 3.99"/>`).join('')}
       ${known?`<g class="needle" transform="rotate(${angle(level)} 38 32)" fill="var(--text-primary)">
         <path d="M35.5 32L37.2 11Q38 9 38.8 11L40.5 32Z"/><circle cx="38" cy="32" r="3.5"/></g>`:''}
-    </svg>${caption}</div>`
+    </svg><span class="gauge-caption">${caption}</span></div>`
 }
 
 function overview() {
@@ -115,6 +116,7 @@ function overview() {
     <div class="line"><div class="usage-summary"><h2>进程实占</h2>
     <div class="reading"><b class="big">${valid(measured)?measured.toFixed(1):'—'}</b> GB <small title="物理内存总量">/ ${valid(ram)&&ram>0?ram:'—'} GB</small></div></div>
     ${usageGauge(measured,ram)}</div>
+    ${memoryTrend.chart()}
     ${fits ? `<div class="track" title="其余空间 ${gb(ram-used-cache)}" aria-hidden="true">
       ${rows.map(([,n,color])=>`<i style="width:${100*n/ram}%;background:var(--c-${color})"></i>`).join('')}</div>`
       : `<small class="unavailable">${complete?'采样口径不一致':'分类数据不完整'}，暂不显示分段条</small>`}
@@ -336,6 +338,7 @@ async function sample(request) {
         !Array.isArray(next.findings) || !next.libproc_sampled_count || !next.valid_until) throw Error('incomplete')
     const result = next.reclaim_result
     if (request && !result?.status) throw Error('missing result')
+    memoryTrend.record(next)
     report = next
     lastSampleTime = report.sampled_at
     findings = report.findings.map(f=>({...f,amount:f.units?.length?total(f.units):null}))

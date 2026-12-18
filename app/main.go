@@ -240,11 +240,13 @@ const (
 )
 
 type userSettings struct {
+	Theme       string `json:"theme"`
 	Appearance  string `json:"appearance"`
 	AccentColor string `json:"accent_color"`
 }
 
 type themeState struct {
+	Theme         string `json:"theme"`
 	Appearance    string `json:"appearance"`
 	EffectiveDark bool   `json:"effective_dark"`
 	AccentColor   string `json:"accent_color"`
@@ -253,6 +255,7 @@ type themeState struct {
 
 func defaultUserSettings() userSettings {
 	return userSettings{
+		Theme:       "instrument",
 		Appearance:  defaultAppearance,
 		AccentColor: defaultAccentColor,
 	}
@@ -276,6 +279,10 @@ func isValidHexColor(s string) bool {
 
 func normalizeSettings(in userSettings) userSettings {
 	out := defaultUserSettings()
+	switch theme := strings.ToLower(strings.TrimSpace(in.Theme)); theme {
+	case "instrument", "glass", "flat", "analog", "soft", "editorial":
+		out.Theme = theme
+	}
 	switch strings.ToLower(strings.TrimSpace(in.Appearance)) {
 	case "light", "dark", "system":
 		out.Appearance = strings.ToLower(strings.TrimSpace(in.Appearance))
@@ -505,8 +512,9 @@ func (g *GuardianService) GetSettings() (*themeState, error) {
 	return g.app.getThemeState(), nil
 }
 
-func (g *GuardianService) UpdateSettings(appearance string, accentColor string) (*themeState, error) {
+func (g *GuardianService) UpdateSettings(appearance string, accentColor string, theme string) (*themeState, error) {
 	return g.app.updateSettings(userSettings{
+		Theme:       theme,
 		Appearance:  appearance,
 		AccentColor: accentColor,
 	})
@@ -555,6 +563,7 @@ func (s *guardianApp) getThemeState() *themeState {
 		effDark = mygo.Theme.IsDark()
 	}
 	return &themeState{
+		Theme:         cfg.Theme,
 		Appearance:    cfg.Appearance,
 		EffectiveDark: effDark,
 		AccentColor:   cfg.AccentColor,
@@ -568,14 +577,14 @@ func (s *guardianApp) updateSettings(next userSettings) (*themeState, error) {
 	if s.settingsPath == "" {
 		s.settingsPath = defaultSettingsPath()
 	}
-	path := s.settingsPath
+	if err := saveSettingsToPath(s.settingsPath, norm); err != nil {
+		s.settingsMu.Unlock()
+		return nil, err
+	}
 	s.settings = norm
 	ready := s.appReady
 	s.settingsMu.Unlock()
 
-	if err := saveSettingsToPath(path, norm); err != nil {
-		return nil, err
-	}
 	mygo.Theme.SetSource(themeSourceForAppearance(norm.Appearance))
 
 	effDark := norm.Appearance == "dark"
@@ -583,6 +592,7 @@ func (s *guardianApp) updateSettings(next userSettings) (*themeState, error) {
 		effDark = mygo.Theme.IsDark()
 	}
 	return &themeState{
+		Theme:         norm.Theme,
 		Appearance:    norm.Appearance,
 		EffectiveDark: effDark,
 		AccentColor:   norm.AccentColor,
